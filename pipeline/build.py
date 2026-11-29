@@ -4,6 +4,7 @@ import re
 from lint import lint_skill, load_prompts
 from library import load_library, render, save_skill, SKILLS_PATH
 from llm import ask
+from failure_summary import SUMMARY_FILE
 from datetime import datetime
 
 
@@ -23,13 +24,12 @@ def fill_template(template, category, evidence, existing):
             .replace("{EXISTING_SKILLS}", existing)
             .replace("{EVIDENCE}", evidence))
 
-def main(frontier_files, reference_file, categories=None, dry_run=False):
-    frontiers = [load_json(f) for f in frontier_files]
+def main(summary_files, reference_file, categories=None, dry_run=False):
+    summaries = [load_json(f) for f in summary_files]
     reference = load_json(reference_file)
-    groups = group_failures(frontiers)
+    groups = group_failures(summaries)
     prompts = {t["id"]: t["prompt"] for t in load_prompts()}
     template = DRAFT_TEMPLATE.read_text(encoding="utf-8")
-    existing = render(load_library()) or "(none yet)"
 
     # one folder per build: the prompt and Claude's raw reply for every category
     if not dry_run:
@@ -40,6 +40,8 @@ def main(frontier_files, reference_file, categories=None, dry_run=False):
     for category, tasks in sorted(groups.items()):
         if categories and category not in categories:
             continue
+        # rendered per category, so each call sees the skills saved by the categories before it
+        existing = render(load_library()) or "(none yet)"
         evidence = build_evidence(tasks, prompts, reference, reference_file.parent)
         prompt = fill_template(template, category, evidence, existing)
         print(f"== {category}: tasks {', '.join(sorted(tasks))}, prompt {len(prompt)} chars")
@@ -134,11 +136,11 @@ def lint_and_save(skills, build_dir):
 def load_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
-def group_failures(frontiers):
+def group_failures(summaries):
     groups = {}
-    for frontier in frontiers:
-        model = frontier["model"]
-        for entry in frontier["failing"]:
+    for summary in summaries:
+        model = summary["model"]
+        for entry in summary["failing"]:
             category = entry["category"]
             task_id = entry["task_id"]
             for attempt in entry["attempts_detail"]:
@@ -260,15 +262,15 @@ if __name__ == "__main__":
 
     args = p.parse_args()
 
-    frontier_files = []
+    summary_files = []
     for run_id in args.run_ids:
-        path = RESULTS_DIR / run_id / "frontier.json"
+        path = RESULTS_DIR / run_id / SUMMARY_FILE
         if not path.exists():
-            p.error(f"no frontier.json in {path.parent}, run frontier.py on it first")
-        frontier_files.append(path)
+            p.error(f"no {SUMMARY_FILE} in {path.parent}, run failure_summary.py on it first")
+        summary_files.append(path)
 
-    reference_file = RESULTS_DIR / args.reference_run / "frontier.json"
+    reference_file = RESULTS_DIR / args.reference_run / SUMMARY_FILE
     if not reference_file.exists():
-        p.error(f"no frontier.json in {reference_file.parent}, run frontier.py on it first")
+        p.error(f"no {SUMMARY_FILE} in {reference_file.parent}, run failure_summary.py on it first")
 
-    main(frontier_files, reference_file, categories=args.categories, dry_run=args.dry_run)
+    main(summary_files, reference_file, categories=args.categories, dry_run=args.dry_run)
