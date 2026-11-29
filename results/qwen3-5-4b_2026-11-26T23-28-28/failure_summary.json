@@ -1,0 +1,434 @@
+{
+  "run_id": "qwen3-5-4b_2026-11-26T23-28-28",
+  "model": "qwen3-5-4b",
+  "passed": [
+    "01"
+  ],
+  "failing": [
+    {
+      "task_id": "03",
+      "category": "load",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode named 'Synthetic DICOM CT', found 0"
+          ],
+          "wall_s": 151.8,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task03_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "05",
+      "category": "load",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLModelNode named 'Benchmark Sphere', found 0",
+            "expected 1 data node, found 0"
+          ],
+          "wall_s": 151.65,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task05_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "06",
+      "category": "load",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 data node, found 3"
+          ],
+          "wall_s": 152.92,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task06_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "10",
+      "category": "segment",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 0",
+            "expected 1 vtkMRMLSegmentationNode named 'Named Segment Test', found 0"
+          ],
+          "wall_s": 150.89,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task10_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "12",
+      "category": "segment",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 0",
+            "expected 1 vtkMRMLSegmentationNode named 'Two Range Segmentation', found 0"
+          ],
+          "wall_s": 150.99,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task12_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "13",
+      "category": "segment",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0"
+          ],
+          "wall_s": 151.16,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task13_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "15",
+      "category": "segment",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0"
+          ],
+          "wall_s": 152.91,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task15_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "17",
+      "category": "segment",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLLabelMapVolumeNode loaded from labelmap.nrrd, found 0",
+            "expected 1 vtkMRMLSegmentationNode named 'Labelmap Segmentation', found 0"
+          ],
+          "wall_s": 151.85,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task17_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "18",
+      "category": "segment",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "segmentation has no closed-surface representation"
+          ],
+          "wall_s": 151.0,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task18_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "19",
+      "category": "measure",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLMarkupsFiducialNode named 'Target Point', found 0"
+          ],
+          "wall_s": 150.97,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task19_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "20",
+      "category": "measure",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLMarkupsLineNode named '50 mm Test Line', found 0"
+          ],
+          "wall_s": 151.02,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task20_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "23",
+      "category": "measure",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLMarkupsROINode named 'Benchmark ROI', found 0"
+          ],
+          "wall_s": 151.05,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task23_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "24",
+      "category": "measure",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 0",
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0",
+            "expected 1 vtkMRMLTableNode named 'Tumor Statistics', found 0"
+          ],
+          "wall_s": 151.0,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task24_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "25",
+      "category": "measure",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0",
+            "expected 1 vtkMRMLTableNode named 'Tumor Volume', found 0"
+          ],
+          "wall_s": 150.91,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task25_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "27",
+      "category": "view",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 0"
+          ],
+          "wall_s": 151.98,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task27_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "28",
+      "category": "view",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 2"
+          ],
+          "wall_s": 150.93,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task28_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "32",
+      "category": "view",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "color (0.9, 0.9, 0.3), expected (0.1, 0.4, 0.9)",
+            "opacity 1.000, expected 0.65"
+          ],
+          "wall_s": 152.25,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task32_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "33",
+      "category": "view",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 7"
+          ],
+          "wall_s": 152.74,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task33_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "34",
+      "category": "export",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no file at outputs/benchmark_scene.mrb"
+          ],
+          "wall_s": 151.02,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task34_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "36",
+      "category": "export",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 0",
+            "no file at outputs/benchmark_ct_export.nrrd"
+          ],
+          "wall_s": 152.51,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task36_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "38",
+      "category": "export",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no file at outputs/tumor_mask.stl"
+          ],
+          "wall_s": 151.96,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task38_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "39",
+      "category": "export",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLMarkupsFiducialNode loaded from fiducials.mrk.json, found 0",
+            "no file at outputs/fiducials_export.mrk.json"
+          ],
+          "wall_s": 150.99,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task39_rep1_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "40",
+      "category": "export",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no file at outputs/red_slice.png"
+          ],
+          "wall_s": 150.95,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/qwen3-5-4b_2026-11-26T23-28-28/outputs/task40_rep1_chat.md"
+        }
+      ]
+    }
+  ],
+  "infra": []
+}
