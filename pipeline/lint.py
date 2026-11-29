@@ -100,9 +100,17 @@ TASK_PROMPTS = Path(__file__).resolve().parent.parent / "tasks" / "task_prompts.
 def words(text):
     return re.findall(r"[a-z0-9]+", text.lower())
 
-# every run of n consecutive words, as tuples
+# a phrase needs at least this many words with a letter to count as wording;
+# runs of numbers ("(1.0, 0.0, 0.0)" -> "1 0 0 0 0 0") are left to check_numbers
+MIN_REAL_WORDS = 3
+
+def is_wording(gram):
+    return sum(any(c.isalpha() for c in w) for w in gram) >= MIN_REAL_WORDS
+
+# every run of n consecutive words that counts as wording, as tuples
 def ngrams(word_list, n=PHRASE_LEN):
-    return {tuple(word_list[i:i + n]) for i in range(len(word_list) - n + 1)}
+    grams = {tuple(word_list[i:i + n]) for i in range(len(word_list) - n + 1)}
+    return {g for g in grams if is_wording(g)}
 
 # all task prompts (not just train), parsed once and reused by every check
 @cache
