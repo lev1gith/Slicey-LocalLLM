@@ -34,7 +34,8 @@ These skills are tested on other tasks that you can't see. A skill that only sol
 - node, segment or other names that the prompts ask for (anything in backticks in a prompt);
 - numbers from the prompts (thresholds, sizes, coordinates, colors);
 - task numbers, e.g. "task 12";
-- sentences copied from the prompts.
+- sentences copied from the prompts;
+- any mention of the benchmark, the automatic checks or their messages (the "first failure" lines). The small models are solving real requests, not tests: write "the user usually expects exactly one node", not "the check expects exactly one node".
 
 In examples, use neutral placeholders such as `path`, `volumeNode`, `"MyVolume"`, `"MySegment"`, and small round numbers that aren't in the prompts.
 
@@ -65,6 +66,8 @@ Example of the format (the content is only an illustration):
     "body": "Use `slicer.util.getNodesByClass('vtkMRMLModelNode')` to get a list of all nodes of a class. Check the length of the list before using an element: an empty list means no such node exists yet.\n\n```python\nnodes = slicer.util.getNodesByClass('vtkMRMLModelNode')\nprint(len(nodes), [n.GetName() for n in nodes])\n```"
   }
 ]
+
+{LINT_FEEDBACK}
 
 ## Evidence
 
