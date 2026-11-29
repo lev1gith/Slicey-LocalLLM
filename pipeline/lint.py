@@ -169,13 +169,15 @@ NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?!\.?\w)")
 # integers this small show up everywhere (indices, axes, counts), so they're never flagged
 SMALL = 10
 
+# {value: set of the ways it's written}, e.g. {20.0: {"20", "20.0"}};
+# compared by value, so "20.0" in a skill matches "20" in a prompt
 def numbers(text):
-    found = set()
+    found = {}
     for m in NUMBER.finditer(text):
         value = float(m.group())
         if value.is_integer() and abs(value) <= SMALL:
             continue
-        found.add(value)
+        found.setdefault(value, set()).add(m.group())
     return found
 
 # {number: set of task ids} for the distinctive numbers in prompts (thresholds, sizes, coordinates)
@@ -186,14 +188,15 @@ def prompt_numbers():
             nums.setdefault(value, set()).add(task["id"])
     return nums
 
-# check that the skill doesn't hard-code a task's numbers
+# check that the skill doesn't hard-code a task's numbers;
+# the problem shows the number as the skill writes it, so it can be found and changed
 def check_numbers(skill):
     prompt_nums = prompt_numbers()
     problems = []
-    for value in sorted(numbers(skill_text(skill))):
+    for value, written in sorted(numbers(skill_text(skill)).items()):
         if value in prompt_nums:
-            shown = int(value) if value.is_integer() else value
-            problems.append(f"uses number from task {', '.join(sorted(prompt_nums[value]))}: {shown}")
+            problems.append(f"uses number from task {', '.join(sorted(prompt_nums[value]))}: "
+                            f"{', '.join(sorted(written))}")
     return problems
 
 
