@@ -1,8 +1,11 @@
 from pathlib import Path
 import json
 import re
-from lint import load_prompts
-from library import load_library, render
+from lint import lint_skill, load_prompts
+from library import load_library, render, save_skill, SKILLS_PATH
+from llm import ask
+from datetime import datetime
+
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -10,6 +13,7 @@ RESULTS_DIR = ROOT / "results"
 TEST_FILES = ROOT / "checks" / "test_files"
 DRAFT_TEMPLATE = ROOT / "skills" / "prompts" / "draft_skills.md"
 DRY_RUN_DIR = RESULTS_DIR / "build_dry_run"   # --dry-run writes the filled prompts here
+BUILD_DIR = RESULTS_DIR / "build"
 
 # the template's placeholders filled in with str.replace, not str.format:
 # the evidence ({TEST_FILES}) and the template's JSON example contain other braces
@@ -27,6 +31,12 @@ def main(frontier_files, reference_file, categories=None, dry_run=False):
     template = DRAFT_TEMPLATE.read_text(encoding="utf-8")
     existing = render(load_library()) or "(none yet)"
 
+    # one folder per build: the prompt and Claude's raw reply for every category
+    if not dry_run:
+        build_dir = BUILD_DIR / datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
+        build_dir.mkdir(parents=True, exist_ok=True)
+        print(f"Build -> {build_dir}")
+
     for category, tasks in sorted(groups.items()):
         if categories and category not in categories:
             continue
@@ -40,7 +50,85 @@ def main(frontier_files, reference_file, categories=None, dry_run=False):
             out.write_text(prompt, encoding="utf-8")
             print(f"   -> {out}")
         else:
-            raise SystemExit("only --dry-run is implemented so far")
+            # prompt saved before the call, reply right after it: nothing is lost if parsing fails
+            (build_dir / f"{category}_prompt.md").write_text(prompt, encoding="utf-8")
+            reply = ask(prompt)
+            reply_file = build_dir / f"{category}_reply.txt"
+            reply_file.write_text(reply, encoding="utf-8")
+
+            skills = parse_skills(reply, category)
+            saved, rejected = lint_and_save(skills, build_dir)
+            print(f"   {len(skills)} proposed, {len(saved)} saved, {len(rejected)} rejected")
+
+
+
+REQUIRED = ("name", "description", "sources", "body")
+NAME_OK = re.compile(r"^[a-z0-9_]+$")   # snake_case, safe as a file name
+
+# Claude's reply (a JSON list) -> skill dicts with the fields save_skill needs;
+# anything malformed is skipped with a message instead of crashing the build
+def parse_skills(reply, category):
+    text = reply.strip()
+    text = re.sub(r"^```(?:json)?\s*\n", "", text)   # fences, in case Claude added them anyway
+    text = re.sub(r"\n```\s*$", "", text)
+    try:
+        items = json.loads(text)
+    except ValueError as e:
+        print(f"   reply is not valid JSON: {e}")
+        return []
+    if not isinstance(items, list):
+        print(f"   reply is not a JSON list but {type(items).__name__}")
+        return []
+
+    skills = []
+    for i, item in enumerate(items):
+        if not isinstance(item, dict):
+            print(f"   skipped item {i}: not an object")
+            continue
+        missing = [key for key in REQUIRED if not item.get(key)]
+        if missing:
+            print(f"   skipped item {i}: missing {', '.join(missing)}")
+            continue
+        name = str(item["name"]).strip()
+        if not NAME_OK.match(name):
+            print(f"   skipped item {i}: name {name!r} is not snake_case")
+            continue
+        sources = item["sources"]
+        if not isinstance(sources, list):
+            sources = [sources]
+        skills.append({
+            "name": name,
+            "description": " ".join(str(item["description"]).split()),  # one line, for the header
+            "category": category,                                       # set here, not trusted from the reply
+            "sources": [str(s).strip() for s in sources],
+            "body": str(item["body"]).strip(),
+        })
+    return skills
+
+# lint each skill: save the ones that pass to the library, and write the others
+# (with their problems) to build_dir/rejected/ so they can be read later
+def lint_and_save(skills, build_dir):
+    saved, rejected = [], []
+    for skill in skills:
+        problems = lint_skill(skill)
+        if (SKILLS_PATH / f"{skill['name']}.md").exists():
+            problems.append("a skill with this name already exists in the library")
+
+        if problems:
+            rejected_dir = build_dir / "rejected"
+            rejected_dir.mkdir(parents=True, exist_ok=True)
+            data = {"skill": skill, "problems": problems}
+            (rejected_dir / f"{skill['name']}.json").write_text(
+                json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+            print(f"   rejected {skill['name']}:")
+            for problem in problems:
+                print(f"      {problem}")
+            rejected.append(skill["name"])
+        else:
+            path = save_skill(skill)
+            print(f"   saved {skill['name']} -> {path.relative_to(ROOT)}")
+            saved.append(skill["name"])
+    return saved, rejected
 
 
 def load_json(path):
