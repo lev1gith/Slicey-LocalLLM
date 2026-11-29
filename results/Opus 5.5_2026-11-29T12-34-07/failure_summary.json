@@ -1,0 +1,50 @@
+{
+  "run_id": "Opus 5.5_2026-11-29T12-34-07",
+  "model": "Opus 5.5",
+  "passed": [
+    "01",
+    "03",
+    "05",
+    "06",
+    "10",
+    "12",
+    "13",
+    "17",
+    "18",
+    "19",
+    "20",
+    "23",
+    "24",
+    "25",
+    "27",
+    "28",
+    "32",
+    "33",
+    "34",
+    "36",
+    "38",
+    "39",
+    "40"
+  ],
+  "failing": [
+    {
+      "task_id": "15",
+      "category": "segment",
+      "attempts": 1,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [
+            "TumorMask (should be unchanged): 375 voxels, expected 1566 (1191 missing, 0 extra, Dice 0.386, needs 1.0)"
+          ],
+          "wall_s": 62.37,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/Opus 5.5_2026-11-29T12-34-07/outputs/task15_rep1_chat.md"
+        }
+      ]
+    }
+  ],
+  "infra": []
+}
