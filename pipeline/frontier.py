@@ -3,10 +3,19 @@ from pathlib import Path
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 
-def main(input_folder):
-    pass
+def main(run_dir):
+    records = load_records(run_dir)
+    train = train_ids()
+    by_task = group_by_task(records)
 
-
+def load_records(run_dir):
+    records = []
+    result_file = run_dir / "results.jsonl"
+    for line in result_file.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            record = json.loads(line)
+            records.append(record)
+    return records
 
 if __name__ == "__main__":
     import argparse
@@ -20,4 +29,4 @@ if __name__ == "__main__":
     if not (path / "results.jsonl").exists():
         p.error(f"no results.jsonl in {path}")
 
-    main(input_folder=path)
+    main(run_dir=path)
