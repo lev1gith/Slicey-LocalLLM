@@ -248,7 +248,8 @@ Slicey-LocalLLM/
 │   ├── splits.json        # frozen task split
 │   ├── library/           # one .md per skill, e.g. load_data_file_with_slicer_util.md
 │   └── prompts/           # instructions for the frontier model
-│       └── draft_skills.md  # used by build.py
+│       ├── draft_skills.md            # build.py: evidence -> draft skills
+│       └── generalization_rewrite.md  # build.py: draft skills -> general skills
 └── pipeline/              # diagram box(es) each file implements:
     ├── split.py           # Step 1 "Setup"
     ├── library.py         # "Skills library V1": load, render, save skills
@@ -276,7 +277,7 @@ Slicey-LocalLLM/
 |---|---|
 | `splits.json` | Which task ids are in training, validation and test. Written once by `split.py` and never changed afterwards. |
 | `library/` | The skills, one Markdown file each. A short header gives the `name`, a one-line `description`, the `category` and the training tasks it came from (`sources`). The body is the recipe itself. The library is versioned with git tags (`skills-v1`, `skills-v2`, …), so any result can be traced back to the exact library it ran with. |
-| `prompts/` | The instructions given to the frontier model, with placeholders the pipeline fills in. `draft_skills.md` is used by `build.py`; refinement will get its own. Keeping them as files means they're versioned and can be reviewed like the skills. |
+| `prompts/` | The instructions given to the frontier model, with placeholders the pipeline fills in. `build.py` uses `draft_skills.md` and `generalization_rewrite.md`; refinement will get its own. Keeping them as files means they're versioned and can be reviewed like the skills. |
 
 **`pipeline/`: the steps**
 
@@ -287,7 +288,7 @@ Slicey-LocalLLM/
 | `lint.py` | The leakage lint. A skill is rejected if its `sources` aren't all training tasks, or if it contains a task id (`task 34`, `check_05`), a file or folder name from `checks/test_files`, an absolute path, 6+ words copied from any task prompt, a node or segment name the prompts ask for, or a number from the prompts. Every problem says which string matched. Generic Slicer words (`Sagittal`, `Bone`, …) and small integers are allowed. `python pipeline/lint.py` lints the whole library and exits with 1 if any skill fails. |
 | `failure_summary.py` | Summarises one run's failures. It reads `results.jsonl`, keeps **only training tasks** (from `splits.json`), and lists the ones that didn't pass every repeat, with their outcome, check failures and chat log path. Harness errors are listed separately, since they aren't model failures. Writes `failure_summary.json` into the run folder and calls no model. |
 | `llm.py` | The only place that calls the frontier model: `ask(prompt, model="opus")` returns Claude's reply as text. It uses `claude -p` (Claude Code without the interactive session), so the calls run on the Claude Code subscription like the Opus baseline. Claude runs with no tools, MCP servers or user settings, in an empty temporary folder, so it can't read the repo (the checks, or the validation and test prompts) and only sees what the prompt contains. `ANTHROPIC_API_KEY` is removed from its environment, so a key in your shell is never billed. Switching to the API would only change this file. |
-| `build.py` | Step 1. Reads the `failure_summary.json` of one or more local-model runs and of a reference run (Opus), groups the failed training tasks by category, and builds one prompt per category from `prompts/draft_skills.md`: the task prompts, the trimmed failed chats, the reference model's passing chats and the current library. It sends each prompt through `llm.py`, parses the JSON reply, lints every skill, saves the ones that pass to `library/` and keeps the rest in the build folder. The prompt asks for general skills directly, so evaluating, drafting and the generalization rewrite are one call. It only gets training tasks, so it can't pass validation or test chats to the frontier model by accident. |
+| `build.py` | Step 1. Reads the `failure_summary.json` of one or more local-model runs and of a reference run (Opus) and groups the failed training tasks by category. For each category it runs the three steps of the diagram: **draft** (`draft_skills.md` with the task prompts, the trimmed failed chats, the reference model's passing chats and the current library), **generalization rewrite** (`generalization_rewrite.md` with only the drafted skills, not the evidence, so nothing can be copied from it) and **lint**. Skills that pass are saved to `library/`. Skills that fail go back to drafting with lint's problems, up to 2 rounds; whatever still fails is kept in the build folder. All calls go through `llm.py`. It only gets training tasks, so it can't pass validation or test chats to the frontier model by accident. |
 | `refine.py` | The Step 2 loop. Each round: run the benchmark on training and validation tasks, run `failure_summary.py` on the training run, have the frontier model edit the skills from those training chats, rewrite and lint them, run again, and ask `gate.py` whether to keep the edits. A kept round is committed and tagged as the next version. A rejected one is reverted. Stops when the validation score stops improving. |
 | `gate.py` | Compares two runs task by task. Returns keep or revert, and lists any task that passed before and now fails. |
 | `evaluate.py` | Step 3. Runs every model on the test split and the new tasks, with no skills, with generic docs and with the frozen library, each at least 3 times. |
@@ -318,7 +319,7 @@ python pipeline/build.py --run_ids <local runs...> --reference_run "Opus 5.5_202
 python pipeline/build.py --run_ids <local runs...> --reference_run "Opus 5.5_2026-11-29T12-34-07" --categories export measure segment view
 ```
 
-`<local runs...>` are the run folder names of the local models, separated by spaces. Each category is one Claude call, and each call sees the skills already in the library, so it doesn't write them again. Almost every task starts by loading data, and in the baselines most tasks failed at that step. If another category ran before `load`, it would write its own loading skill under a different name. Lint only rejects a duplicate with the same file name, so the library would end up with several overlapping loading skills. Running `load` first means the loading skills are written from the loading evidence, and every later category sees them.
+`<local runs...>` are the run folder names of the local models, separated by spaces. Each category takes two Claude calls (draft and rewrite), plus two more per extra round, and each call sees the skills already in the library, so it doesn't write them again. Almost every task starts by loading data, and in the baselines most tasks failed at that step. If another category ran before `load`, it would write its own loading skill under a different name. Lint only rejects a duplicate with the same file name, so the library would end up with several overlapping loading skills. Running `load` first means the loading skills are written from the loading evidence, and every later category sees them.
 
 **4. Check the result**
 
@@ -328,14 +329,15 @@ python pipeline/build.py --run_ids <local runs...> --reference_run "Opus 5.5_202
 Each build (each `build.py` call without `--dry_run`) gets its own folder:
 
 ```
-results/build/2026-11-29T19-40-11/
-├── export_prompt.md      # the exact prompt sent to Claude for this category
-├── export_reply.txt      # Claude's raw reply (saved before parsing, so nothing is lost if parsing fails)
-├── measure_prompt.md
-├── measure_reply.txt
+results/build/<timestamp>/
+├── load_r1_draft_prompt.md     # round 1: the exact draft prompt sent to Claude
+├── load_r1_draft_reply.txt     # Claude's raw reply (saved before parsing, so nothing is lost if parsing fails)
+├── load_r1_rewrite_prompt.md   # round 1: the drafts sent to the generalization rewrite
+├── load_r1_rewrite_reply.txt
+├── load_r2_draft_prompt.md     # round 2, only if some skills failed lint: the redraft, with lint's problems
 ├── ...
 └── rejected/
-    └── <skill name>.json # a skill that failed lint, with the problems lint found
+    └── <skill name>.json       # a skill that still failed lint after the last round, with its problems
 ```
 
 Skills that pass lint go straight into `skills/library/`. The build folder is the record of how they were made: which prompt, which reply, and what was rejected. The two steps above produce two build folders.
