@@ -2,20 +2,45 @@ from pathlib import Path
 import json
 import re
 from lint import load_prompts
+from library import load_library, render
 
 
-RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
-TEST_FILES = Path(__file__).resolve().parent.parent / "checks" / "test_files"
+ROOT = Path(__file__).resolve().parent.parent
+RESULTS_DIR = ROOT / "results"
+TEST_FILES = ROOT / "checks" / "test_files"
+DRAFT_TEMPLATE = ROOT / "skills" / "prompts" / "draft_skills.md"
+DRY_RUN_DIR = RESULTS_DIR / "build_dry_run"   # --dry-run writes the filled prompts here
 
-def main(frontier_files, reference_file):
+# the template's placeholders filled in with str.replace, not str.format:
+# the evidence ({TEST_FILES}) and the template's JSON example contain other braces
+def fill_template(template, category, evidence, existing):
+    return (template
+            .replace("{CATEGORY}", category)
+            .replace("{EXISTING_SKILLS}", existing)
+            .replace("{EVIDENCE}", evidence))
+
+def main(frontier_files, reference_file, categories=None, dry_run=False):
     frontiers = [load_json(f) for f in frontier_files]
     reference = load_json(reference_file)
     groups = group_failures(frontiers)
     prompts = {t["id"]: t["prompt"] for t in load_prompts()}
+    template = DRAFT_TEMPLATE.read_text(encoding="utf-8")
+    existing = render(load_library()) or "(none yet)"
 
     for category, tasks in sorted(groups.items()):
+        if categories and category not in categories:
+            continue
         evidence = build_evidence(tasks, prompts, reference, reference_file.parent)
-        print(f"== {category}: tasks {', '.join(sorted(tasks))}, {len(evidence)} chars")
+        prompt = fill_template(template, category, evidence, existing)
+        print(f"== {category}: tasks {', '.join(sorted(tasks))}, prompt {len(prompt)} chars")
+
+        if dry_run:
+            DRY_RUN_DIR.mkdir(parents=True, exist_ok=True)
+            out = DRY_RUN_DIR / f"{category}.md"
+            out.write_text(prompt, encoding="utf-8")
+            print(f"   -> {out}")
+        else:
+            raise SystemExit("only --dry-run is implemented so far")
 
 
 def load_json(path):
@@ -139,6 +164,11 @@ if __name__ == "__main__":
                    help="one or more run folder names in results/, e.g. qwen3-5-4b_2026-11-26T23-28-28")
     p.add_argument("--reference_run", required=True,
                    help="run of the frontier model (e.g. Opus) whose passed chats are shown as examples")
+    p.add_argument("--categories", nargs="+",
+                   choices=["load", "segment", "measure", "view", "export"],
+                   help="only build these categories (default: all)")
+    p.add_argument("--dry_run", action="store_true",
+                   help=f"don't call Claude, write the filled prompts to {DRY_RUN_DIR.relative_to(ROOT)}/")
 
     args = p.parse_args()
 
@@ -153,4 +183,4 @@ if __name__ == "__main__":
     if not reference_file.exists():
         p.error(f"no frontier.json in {reference_file.parent}, run frontier.py on it first")
 
-    main(frontier_files, reference_file)
+    main(frontier_files, reference_file, categories=args.categories, dry_run=args.dry_run)
