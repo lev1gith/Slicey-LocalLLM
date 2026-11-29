@@ -4,6 +4,7 @@ from split import SPLITS_FILE
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 INFRA_ERRORS = {"worker_error", "request_error", "code_error"}
+SUMMARY_FILE = "failure_summary.json"   # written into the run folder, read by build.py
 
 def main(run_dir):
     records = load_records(run_dir)
@@ -32,7 +33,7 @@ def main(run_dir):
         "failing": failing,
         "infra": infra,
     }
-    out = write_frontier(run_dir, data)
+    out = write_summary(run_dir, data)
     print_summary(data)
     print(f"-> {out}")
 
@@ -71,8 +72,8 @@ def task_entry(task_id, recs, category, run_dir):
         "attempts_detail": attempts,
     }
 
-def write_frontier(run_dir, data):
-    out = run_dir / "frontier.json"
+def write_summary(run_dir, data):
+    out = run_dir / SUMMARY_FILE
     out.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     return out
 
