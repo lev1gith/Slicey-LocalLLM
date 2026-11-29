@@ -7,11 +7,22 @@ RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 def main(frontier_files, reference_file):
     frontiers = [load_json(f) for f in frontier_files]
     reference = load_json(reference_file)
-
+    groups = group_failures(frontiers)
+    print({cat: sorted(tasks) for cat, tasks in sorted(groups.items())})
 
 def load_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
+def group_failures(frontiers):
+    groups = {}
+    for frontier in frontiers:
+        model = frontier["model"]
+        for entry in frontier["failing"]:
+            category = entry["category"]
+            task_id = entry["task_id"]
+            for attempt in entry["attempts_detail"]:
+                groups.setdefault(category, {}).setdefault(task_id, []).append((model, attempt))
+    return groups
 
 if __name__ == "__main__":
     import argparse
