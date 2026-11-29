@@ -78,8 +78,9 @@ def build_category(category, evidence, draft_template, rewrite_template, build_d
         if not drafts:
             break
 
-        rewrite_prompt = rewrite_template.replace(
-            "{SKILLS}", json.dumps(drafts, indent=2, ensure_ascii=False))
+        rewrite_prompt = (rewrite_template
+                          .replace("{LINT_FEEDBACK}", rewrite_feedback(failed) if round_no > 1 else "")
+                          .replace("{SKILLS}", json.dumps(drafts, indent=2, ensure_ascii=False)))
         rewritten = parse_skills(call_claude(build_dir, f"{label}_rewrite", rewrite_prompt), category)
         rewritten = keep_draft_identity(rewritten, drafts)
         print(f"   round {round_no}: {len(rewritten)} after the rewrite")
@@ -122,6 +123,20 @@ def keep_draft_identity(rewritten, drafts):
         skill["sources"] = draft["sources"]
         kept.append(skill)
     return kept
+
+# the {LINT_FEEDBACK} section of the rewrite prompt in round 2+: the problems the previous
+# version had, so the rewrite doesn't bring them back (e.g. by "fixing" placeholder numbers)
+def rewrite_feedback(failed):
+    parts = [
+        "## Problems the previous version had",
+        "",
+        "These skills were rejected before for the problems below, and the drafts were changed "
+        "to fix them. Make sure your rewrite doesn't bring any of them back.",
+    ]
+    for skill, problems in failed:
+        parts.append(f"\n### {skill['name']}")
+        parts.extend(f"- {p}" for p in problems)
+    return "\n".join(parts)
 
 # the section {LINT_FEEDBACK} becomes in a redraft: each rejected skill with its problems
 def lint_feedback(failed):
