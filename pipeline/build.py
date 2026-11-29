@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 import re
+from lint import load_prompts
 
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
@@ -10,7 +11,11 @@ def main(frontier_files, reference_file):
     frontiers = [load_json(f) for f in frontier_files]
     reference = load_json(reference_file)
     groups = group_failures(frontiers)
-    print({cat: sorted(tasks) for cat, tasks in sorted(groups.items())})
+    prompts = {t["id"]: t["prompt"] for t in load_prompts()}
+
+    for category, tasks in sorted(groups.items()):
+        evidence = build_evidence(tasks, prompts, reference, reference_file.parent)
+        print(f"== {category}: tasks {', '.join(sorted(tasks))}, {len(evidence)} chars")
 
 
 def load_json(path):
@@ -90,12 +95,41 @@ def trim_chat(text, max_chars=4000):
     body = re.sub(r"\n{3,}", "\n\n", body).strip()
     # the same placeholder the task prompts use, instead of this machine's absolute path
     body = body.replace(str(TEST_FILES), "{TEST_FILES}")
+    # the chat's own "## Slicey" headings would clash with the evidence's "## Task" headings
+    body = re.sub(r"^## Slicey\n+", "(model) ", body, flags=re.M)
 
     # still too long: keep the first approach and where it ended up
     if len(body) > max_chars:
         half = max_chars // 2
         body = body[:half] + "\n\n[... middle of the chat trimmed ...]\n\n" + body[-half:]
     return body
+
+
+# one category's evidence for the builder: per task, the prompt, each local model's
+# trimmed failed chat (with its first check failure), and the reference model's
+# trimmed chat if it passed the task
+def build_evidence(tasks, prompts, reference, reference_dir):
+    parts = []
+    for task_id in sorted(tasks):
+        parts.append(f"## Task {task_id}\nPrompt: {prompts[task_id]}")
+
+        for model, attempt in tasks[task_id]:
+            failures = attempt["failures"]
+            first = failures[0] if failures else "no check failure recorded"
+            header = f"### {model}: {attempt['outcome']}, first failure: {first}"
+            log = attempt.get("chat_log")
+            if log and Path(log).exists():
+                chat = trim_chat(Path(log).read_text(encoding="utf-8", errors="replace"))
+            else:
+                chat = "(no chat log)"
+            parts.append(f"{header}\n{chat}")
+
+        if task_id in reference["passed"]:
+            ref_log = reference_dir / "outputs" / f"task{task_id}_rep1_chat.md"
+            if ref_log.exists():
+                chat = trim_chat(ref_log.read_text(encoding="utf-8", errors="replace"))
+                parts.append(f"### Reference ({reference['model']}, passed)\n{chat}")
+    return "\n\n".join(parts)
 
 
 if __name__ == "__main__":
