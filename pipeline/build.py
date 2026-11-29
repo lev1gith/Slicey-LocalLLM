@@ -1,10 +1,17 @@
 from pathlib import Path
+import json
 
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 
 def main(frontier_files, reference_file):
-    pass
+    frontiers = [load_json(f) for f in frontier_files]
+    reference = load_json(reference_file)
+
+
+def load_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     import argparse
