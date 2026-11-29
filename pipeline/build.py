@@ -12,16 +12,20 @@ from datetime import datetime
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = ROOT / "results"
 TEST_FILES = ROOT / "checks" / "test_files"
-DRAFT_TEMPLATE = ROOT / "skills" / "prompts" / "draft_skills.md"
+PROMPTS_DIR = ROOT / "skills" / "prompts"
+DRAFT_TEMPLATE = PROMPTS_DIR / "draft_skills.md"
+REWRITE_TEMPLATE = PROMPTS_DIR / "generalization_rewrite.md"
 DRY_RUN_DIR = RESULTS_DIR / "build_dry_run"   # --dry-run writes the filled prompts here
 BUILD_DIR = RESULTS_DIR / "build"
+MAX_ROUNDS = 2   # draft -> rewrite -> lint rounds per category; round 2+ redrafts only the skills lint rejected
 
 # the template's placeholders filled in with str.replace, not str.format:
 # the evidence ({TEST_FILES}) and the template's JSON example contain other braces
-def fill_template(template, category, evidence, existing):
+def fill_template(template, category, evidence, existing, feedback=""):
     return (template
             .replace("{CATEGORY}", category)
             .replace("{EXISTING_SKILLS}", existing)
+            .replace("{LINT_FEEDBACK}", feedback)
             .replace("{EVIDENCE}", evidence))
 
 def main(summary_files, reference_file, categories=None, dry_run=False):
@@ -29,9 +33,10 @@ def main(summary_files, reference_file, categories=None, dry_run=False):
     reference = load_json(reference_file)
     groups = group_failures(summaries)
     prompts = {t["id"]: t["prompt"] for t in load_prompts()}
-    template = DRAFT_TEMPLATE.read_text(encoding="utf-8")
+    draft_template = DRAFT_TEMPLATE.read_text(encoding="utf-8")
+    rewrite_template = REWRITE_TEMPLATE.read_text(encoding="utf-8")
 
-    # one folder per build: the prompt and Claude's raw reply for every category
+    # one folder per build: every prompt and Claude's raw reply, and the rejected skills
     if not dry_run:
         build_dir = BUILD_DIR / datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
         build_dir.mkdir(parents=True, exist_ok=True)
@@ -40,27 +45,98 @@ def main(summary_files, reference_file, categories=None, dry_run=False):
     for category, tasks in sorted(groups.items()):
         if categories and category not in categories:
             continue
-        # rendered per category, so each call sees the skills saved by the categories before it
-        existing = render(load_library()) or "(none yet)"
         evidence = build_evidence(tasks, prompts, reference, reference_file.parent)
-        prompt = fill_template(template, category, evidence, existing)
-        print(f"== {category}: tasks {', '.join(sorted(tasks))}, prompt {len(prompt)} chars")
+        print(f"== {category}: tasks {', '.join(sorted(tasks))}")
 
         if dry_run:
+            # only the first draft prompt can be shown: the rewrite prompt needs Claude's drafts
+            existing = render(load_library()) or "(none yet)"
+            prompt = fill_template(draft_template, category, evidence, existing)
             DRY_RUN_DIR.mkdir(parents=True, exist_ok=True)
             out = DRY_RUN_DIR / f"{category}.md"
             out.write_text(prompt, encoding="utf-8")
-            print(f"   -> {out}")
-        else:
-            # prompt saved before the call, reply right after it: nothing is lost if parsing fails
-            (build_dir / f"{category}_prompt.md").write_text(prompt, encoding="utf-8")
-            reply = ask(prompt)
-            reply_file = build_dir / f"{category}_reply.txt"
-            reply_file.write_text(reply, encoding="utf-8")
+            print(f"   draft prompt {len(prompt)} chars -> {out}")
+            continue
 
-            skills = parse_skills(reply, category)
-            saved, rejected = lint_and_save(skills, build_dir)
-            print(f"   {len(skills)} proposed, {len(saved)} saved, {len(rejected)} rejected")
+        build_category(category, evidence, draft_template, rewrite_template, build_dir)
+
+# Step 1 for one category, as in the README: draft -> generalization rewrite -> lint.
+# Skills that pass are saved; the ones that fail go back to drafting with lint's problems,
+# up to MAX_ROUNDS. Whatever still fails is written to build_dir/rejected/.
+def build_category(category, evidence, draft_template, rewrite_template, build_dir):
+    feedback = ""
+    failed = []
+    saved_total = []
+    for round_no in range(1, MAX_ROUNDS + 1):
+        label = f"{category}_r{round_no}"
+        # rendered every round, so a redraft sees what round 1 (and earlier categories) saved
+        existing = render(load_library()) or "(none yet)"
+
+        draft_prompt = fill_template(draft_template, category, evidence, existing, feedback)
+        drafts = parse_skills(call_claude(build_dir, f"{label}_draft", draft_prompt), category)
+        print(f"   round {round_no}: {len(drafts)} drafted")
+        if not drafts:
+            break
+
+        rewrite_prompt = rewrite_template.replace(
+            "{SKILLS}", json.dumps(drafts, indent=2, ensure_ascii=False))
+        rewritten = parse_skills(call_claude(build_dir, f"{label}_rewrite", rewrite_prompt), category)
+        rewritten = keep_draft_identity(rewritten, drafts)
+        print(f"   round {round_no}: {len(rewritten)} after the rewrite")
+
+        passed, failed = lint_skills(rewritten)
+        for skill in passed:
+            path = save_skill(skill)
+            print(f"   saved {skill['name']} -> {path.relative_to(ROOT)}")
+            saved_total.append(skill["name"])
+        for skill, problems in failed:
+            print(f"   failed lint: {skill['name']}")
+            for problem in problems:
+                print(f"      {problem}")
+
+        if not failed:
+            break
+        feedback = lint_feedback(failed)
+
+    write_rejected(failed, build_dir)
+    print(f"   {category}: {len(saved_total)} saved, {len(failed)} rejected")
+
+# prompt saved before the call, reply right after it: nothing is lost if parsing fails
+def call_claude(build_dir, label, prompt):
+    (build_dir / f"{label}_prompt.md").write_text(prompt, encoding="utf-8")
+    reply = ask(prompt)
+    (build_dir / f"{label}_reply.txt").write_text(reply, encoding="utf-8")
+    print(f"   {label}: prompt {len(prompt)} chars, reply {len(reply)} chars")
+    return reply
+
+# the rewrite may only change description and body: a skill with a name that wasn't
+# drafted is dropped, and sources come from the draft, not from the rewrite's reply
+def keep_draft_identity(rewritten, drafts):
+    by_name = {d["name"]: d for d in drafts}
+    kept = []
+    for skill in rewritten:
+        draft = by_name.get(skill["name"])
+        if draft is None:
+            print(f"   rewrite returned an unknown skill {skill['name']!r}, dropped")
+            continue
+        skill["sources"] = draft["sources"]
+        kept.append(skill)
+    return kept
+
+# the section {LINT_FEEDBACK} becomes in a redraft: each rejected skill with its problems
+def lint_feedback(failed):
+    parts = [
+        "## Skills rejected by the automatic check",
+        "",
+        "Your previous skills below failed the check. Write **only these** again, fixing every "
+        "problem listed (you may rename them). Skills that passed are already under "
+        "\"Existing skills\" above; don't repeat them.",
+    ]
+    for skill, problems in failed:
+        parts.append(f"\n### {skill['name']}\nProblems:")
+        parts.extend(f"- {p}" for p in problems)
+        parts.append(f"Rejected version:\n{skill['body']}")
+    return "\n".join(parts)
 
 
 
@@ -107,30 +183,30 @@ def parse_skills(reply, category):
         })
     return skills
 
-# lint each skill: save the ones that pass to the library, and write the others
-# (with their problems) to build_dir/rejected/ so they can be read later
-def lint_and_save(skills, build_dir):
-    saved, rejected = [], []
+# lint each skill (plus: no second skill with the same name in the library);
+# returns the skills that pass, and (skill, problems) pairs for the ones that don't
+def lint_skills(skills):
+    passed, failed = [], []
     for skill in skills:
         problems = lint_skill(skill)
         if (SKILLS_PATH / f"{skill['name']}.md").exists():
             problems.append("a skill with this name already exists in the library")
-
         if problems:
-            rejected_dir = build_dir / "rejected"
-            rejected_dir.mkdir(parents=True, exist_ok=True)
-            data = {"skill": skill, "problems": problems}
-            (rejected_dir / f"{skill['name']}.json").write_text(
-                json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-            print(f"   rejected {skill['name']}:")
-            for problem in problems:
-                print(f"      {problem}")
-            rejected.append(skill["name"])
+            failed.append((skill, problems))
         else:
-            path = save_skill(skill)
-            print(f"   saved {skill['name']} -> {path.relative_to(ROOT)}")
-            saved.append(skill["name"])
-    return saved, rejected
+            passed.append(skill)
+    return passed, failed
+
+# skills that still fail after the last round, with their problems, for reading later
+def write_rejected(failed, build_dir):
+    if not failed:
+        return
+    rejected_dir = build_dir / "rejected"
+    rejected_dir.mkdir(parents=True, exist_ok=True)
+    for skill, problems in failed:
+        data = {"skill": skill, "problems": problems}
+        (rejected_dir / f"{skill['name']}.json").write_text(
+            json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def load_json(path):
