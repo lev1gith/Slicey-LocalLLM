@@ -8,7 +8,7 @@ The skills below were drafted from a few specific example requests. Your job is 
 - **It has no specifics from the examples:**
   - no file or folder names and no paths (use `path`, `folder`);
   - no node, segment or series names from a request (use `"MyVolume"`, `"MySegment"`, `"MySeries"`);
-  - no specific numbers such as thresholds, sizes, coordinates or colors (use small round placeholder values and say they are examples);
+  - no specific numbers such as thresholds, sizes, coordinates or colors. **Keep the example values in the draft's code as they are:** the drafts already use placeholder values. Never replace them with typical real-world values (e.g. common CT thresholds), and only change a value that is listed as a problem below;
   - no task numbers.
 - **It doesn't mention tests, the benchmark, checks or "the task".** The models are helping a user with a real request. Write "the user usually expects exactly one node", not "the check expects exactly one node".
 - **Its wording is your own,** in short plain sentences. Don't keep phrases that read like they were copied from a request.
@@ -20,6 +20,8 @@ If a skill can't be made general, because it only makes sense for one specific r
 ## Output format
 
 Reply with **only** a JSON list, with no text before or after it and no code fences. Keep each skill's `name`, `category` and `sources` exactly as they are, and rewrite `description` (one line, saying when the skill applies) and `body` (Markdown).
+
+{LINT_FEEDBACK}
 
 ## Skills to rewrite
 
