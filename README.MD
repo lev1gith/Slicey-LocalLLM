@@ -279,21 +279,44 @@ Slicey-LocalLLM/
 | `library/` | The skills, one Markdown file each. A short header gives the `name`, a one-line `description`, the `category` and the training tasks it came from (`sources`). The body is the recipe itself. The library is versioned with git tags (`skills-v1`, `skills-v2`, …), so any result can be traced back to the exact library it ran with. |
 | `prompts/` | The instructions given to the frontier model, with placeholders the pipeline fills in. `build.py` uses `draft_skills.md` and `generalization_rewrite.md`; refinement will get its own. Keeping them as files means they're versioned and can be reviewed like the skills. |
 
-**`pipeline/`: the steps**
+**`pipeline/`: the files by step**
 
-| File | What it does |
-|---|---|
-| `split.py` | Makes the stratified 60/20/20 split by task id and category, and writes `splits.json`. |
-| `library.py` | Loads and saves skill files, and renders the library into the text that goes into the system prompt. Small models degrade with long prompts, so the worker records the length of that text with every result. |
-| `lint.py` | The leakage lint. A skill is rejected if its `sources` aren't all training tasks, or if it contains a task id (`task 34`, `check_05`), a file or folder name from `checks/test_files`, an absolute path, 6+ words copied from any task prompt, a node or segment name the prompts ask for, or a number from the prompts. Every problem says which string matched. Generic Slicer words (`Sagittal`, `Bone`, …) and small integers are allowed. `python pipeline/lint.py` lints the whole library and exits with 1 if any skill fails. |
-| `failure_summary.py` | Summarises one run's failures. It reads `results.jsonl`, keeps **only training tasks** (from `splits.json`), and lists the ones that didn't pass every repeat, with their outcome, check failures and chat log path. Harness errors are listed separately, since they aren't model failures. Writes `failure_summary.json` into the run folder and calls no model. |
-| `llm.py` | The only place that calls the frontier model: `ask(prompt, model="opus")` returns Claude's reply as text. It uses `claude -p` (Claude Code without the interactive session), so the calls run on the Claude Code subscription like the Opus baseline. Claude runs with no tools, MCP servers or user settings, in an empty temporary folder, so it can't read the repo (the checks, or the validation and test prompts) and only sees what the prompt contains. `ANTHROPIC_API_KEY` is removed from its environment, so a key in your shell is never billed. Switching to the API would only change this file. |
-| `build.py` | Step 1. Reads the `failure_summary.json` of one or more local-model runs and of a reference run (Opus) and groups the failed training tasks by category. For each category it runs the three steps of the diagram: **draft** (`draft_skills.md` with the task prompts, the trimmed failed chats, the reference model's passing chats and the current library), **generalization rewrite** (`generalization_rewrite.md` with only the drafted skills, not the evidence, so nothing can be copied from it) and **lint**. Skills that pass are saved to `library/`. Skills that fail go back to drafting with lint's problems, up to 2 rounds; whatever still fails is kept in the build folder. All calls go through `llm.py`. It only gets training tasks, so it can't pass validation or test chats to the frontier model by accident. |
-| `refine.py` | The Step 2 loop. Each round: run the benchmark on training and validation tasks, run `failure_summary.py` on the training run, have the frontier model edit the skills from those training chats, rewrite and lint them, run again, and ask `gate.py` whether to keep the edits. A kept round is committed and tagged as the next version. A rejected one is reverted. Stops when the validation score stops improving. |
-| `gate.py` | Compares two runs task by task. Returns keep or revert, and lists any task that passed before and now fails. |
-| `evaluate.py` | Step 3. Runs every model on the test split and the new tasks, with no skills, with generic docs and with the frozen library, each at least 3 times. |
-| `metrics.py` | Summarises results: pass rate as average and spread over repeats, tool-call success rate, faked outputs, frontier calls per task. |
-| `escalate.py` | A prototype of Step 4 in the harness: when a task fails, the frontier model writes a skill, then the rewrite, lint, re-run with the local model, and a validation run. A real version has to work inside Slicey during the turn, which would need changes to Slicey. |
+Each table lists the files a step of the diagram uses, in the order they run. A file used again in a later step is described where it first appears.
+
+#### [Step 1: Initial library build](#step-1-initial-library-build)
+
+| File | Diagram box | What it does |
+|---|---|---|
+| `split.py` | Setup | Makes the stratified 60/20/20 split by task id and category, and writes `splits.json`. |
+| `failure_summary.py` | Training chats | Summarises one run's failures. It reads `results.jsonl`, keeps **only training tasks** (from `splits.json`), and lists the ones that didn't pass every repeat, with their outcome, check failures and chat log path. Harness errors are listed separately, since they aren't model failures. Writes `failure_summary.json` into the run folder and calls no model. |
+| `build.py` | Evaluate the training chats, Frontier model drafts skills, Generalization rewrite | Reads the `failure_summary.json` of one or more local-model runs and of a reference run (Opus) and groups the failed training tasks by category. For each category it runs the three steps of the diagram: **draft** (`draft_skills.md` with the task prompts, the trimmed failed chats, the reference model's passing chats and the current library), **generalization rewrite** (`generalization_rewrite.md` with only the drafted skills, not the evidence, so nothing can be copied from it) and **lint**. Skills that pass are saved to `library/`. Skills that fail go back to drafting with lint's problems, up to 2 rounds; whatever still fails is kept in the build folder. All calls go through `llm.py`. It only gets training tasks, so it can't pass validation or test chats to the frontier model by accident. |
+| `lint.py` | Leakage lint | The leakage lint. A skill is rejected if its `sources` aren't all training tasks, or if it contains a task id (`task 34`, `check_05`), a file or folder name from `checks/test_files`, an absolute path, 6+ words copied from any task prompt, a node or segment name the prompts ask for, or a number from the prompts. Every problem says which string matched. Generic Slicer words (`Sagittal`, `Bone`, …) and small integers are allowed. `python pipeline/lint.py` lints the whole library and exits with 1 if any skill fails. |
+| `library.py` | Skills library V1 | Loads and saves skill files, and renders the library into the text that goes into the system prompt. Small models degrade with long prompts, so the worker records the length of that text with every result. |
+| `llm.py` | every "frontier model" box | The only place that calls the frontier model: `ask(prompt, model="opus")` returns Claude's reply as text. It uses `claude -p` (Claude Code without the interactive session), so the calls run on the Claude Code subscription like the Opus baseline. Claude runs with no tools, MCP servers or user settings, in an empty temporary folder, so it can't read the repo (the checks, or the validation and test prompts) and only sees what the prompt contains. `ANTHROPIC_API_KEY` is removed from its environment, so a key in your shell is never billed. Switching to the API would only change this file. |
+
+#### [Step 2: Refinement](#step-2-refinement)
+
+| File | Diagram box | What it does |
+|---|---|---|
+| `refine.py` | Setup a and b, Frontier model edits the skills, Generalization rewrite, Version each round | The loop. Each round: run the benchmark on training and validation tasks, run `failure_summary.py` on the training run, have the frontier model edit the skills from those training chats, rewrite and lint them, run again, and ask `gate.py` whether to keep the edits. A kept round is committed and tagged as the next version. A rejected one is reverted. Stops when the validation score stops improving. |
+| `failure_summary.py` | Setup b | Same as in Step 1, on the round's training run. |
+| `lint.py` | Lint | Same as in Step 1. |
+| `gate.py` | Keep this round's edits … otherwise revert | Compares two runs task by task. Returns keep or revert, and lists any task that passed before and now fails. |
+| `metrics.py` | the validation score the gate compares | Summarises results: pass rate as average and spread over repeats, tool-call success rate, faked outputs, frontier calls per task. |
+
+#### [Step 3: Evaluation](#step-3-evaluation)
+
+| File | Diagram box | What it does |
+|---|---|---|
+| `evaluate.py` | Freeze the library, Run across all the models, Compare against no skills | Runs every model on the test split and the new tasks, with no skills, with generic docs and with the frozen library, each at least 3 times. |
+| `metrics.py` | Compare against no skills | Same as in Step 2, for the final results. |
+
+#### [Step 4: Unknown tasks](#step-4-unknown-tasks)
+
+| File | Diagram box | What it does |
+|---|---|---|
+| `escalate.py` | the whole loop | A prototype of Step 4 in the harness: when a task fails, the frontier model writes a skill, then the rewrite, lint, re-run with the local model, and a validation run. A real version has to work inside Slicey during the turn, which would need changes to Slicey. |
+| `lint.py` | Lint | Same as in Step 1. |
 
 To start with, the whole library goes into the prompt. If it gets too long for the small models, the alternative is retrieval: the library sits in a read-only shared folder, the prompt carries only an index of skill names and descriptions, and the model opens the skills it needs with `read_text_file`.
 
