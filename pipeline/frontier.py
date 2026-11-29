@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from split import SPLITS_FILE
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 
@@ -16,6 +17,19 @@ def load_records(run_dir):
             record = json.loads(line)
             records.append(record)
     return records
+
+def train_ids():
+    text = SPLITS_FILE.read_text(encoding="utf-8")
+    splits = json.loads(text)
+    train = set(splits["train"])
+    return train
+
+def group_by_task(records):
+    groups = {}
+    for record in records:
+        groups.setdefault(record["task_id"], []).append(record)
+    return groups
+
 
 if __name__ == "__main__":
     import argparse
