@@ -163,6 +163,8 @@ python runner/run_benchmark.py --help
 | `--model` | `qwen3-5-4b` | model name as shown in Slicey |
 | `--file` | `task_prompts.md` | task file in `tasks/` (`.md` or `.json`) |
 | `--tasks` | all | task ids, e.g. `01-08,11` |
+| `--split` | none | run only `train`, `val` or `test` from `skills/splits.json` (not together with `--tasks`) |
+| `--skills` | no skills | folder of skill files to put in Slicey's custom instructions, e.g. `skills/library` |
 | `--repeats` | `1` | run each task this many times |
 
 All paths are worked out from the repo's own location, so you can run the runner from any folder. The run folder is printed at the start (`Run <model>_<timestamp> -> results/<model>_<timestamp>`). Each task is written to disk as soon as it finishes, so stopping with Ctrl+C keeps the results collected so far.
@@ -178,7 +180,7 @@ slicer.mrmlScene.Clear(0)
 print(run_check("01"))   # empty scene -> passed: False
 ```
 
-## Phase 2: Skills library (planned)
+## Phase 2: Skills library (in progress)
 
 The baselines show what local models get wrong. Phase 2 tries to fix that with a **skills library**: short, reusable instructions written by the frontier model and given to the local models. A skill is a recipe for using Slicer, for example "save a node with `slicer.util.saveNode(node, path)` and check the return value". It isn't the answer to a specific task.
 
@@ -232,7 +234,7 @@ This is how the library is meant to keep growing in use:
 
 Count the frontier calls per task. That's the cost metric: as the library grows, it should fall toward zero.
 
-### Code structure (planned)
+### Code structure
 
 Slicey has a **Custom instructions** setting, which it appends to the system prompt. The worker puts the skills there for each task, the same way it sets the shared folders. So Phase 2 doesn't need any changes to Slicey.
 
@@ -240,35 +242,36 @@ Slicey has a **Custom instructions** setting, which it appends to the system pro
 Slicey-LocalLLM/
 ├── runner/
 │   ├── run_benchmark.py   # + --skills, --split
-│   └── slicer_worker.py   # + sets skills as custom instr.
+│   └── slicer_worker.py   # + sets skills as custom instructions
 ├── skills/
 │   ├── splits.json        # frozen task split
 │   ├── library/           # one .md per skill
-│   │   └── save-node.md
+│   │   └── save_scene.md
 │   └── prompts/           # frontier prompts per step
 │       ├── evaluate.md
 │       ├── draft.md
 │       ├── rewrite.md
 │       └── edit.md
-└── pipeline/
-    ├── split.py           # Step 1 setup
-    ├── library.py         # load, render, token count
-    ├── frontier.py        # calls claude -p
-    ├── lint.py            # leakage lint
-    ├── build.py           # Step 1
-    ├── refine.py          # Step 2 loop
-    ├── gate.py            # keep or revert
-    ├── evaluate.py        # Step 3
-    ├── metrics.py         # pass rates, spread, etc.
-    └── escalate.py        # Step 4 prototype
+└── pipeline/              # diagram box(es) each file implements:
+    ├── split.py           # Step 1 "Setup"
+    ├── library.py         # "Skills library V1": load, render, save skills
+    ├── lint.py            # "Leakage lint" / "Lint" (Steps 1, 2, 4)
+    ├── frontier.py        # "training chats" (Step 1), "Setup b" (Step 2)
+    ├── llm.py             # every "frontier model" box calls Claude through this
+    ├── build.py           # Step 1 "Evaluate", "drafts skills", "Generalization rewrite"
+    ├── refine.py          # Step 2 "edits the skills", "Generalization rewrite", "Version each round"
+    ├── gate.py            # Step 2 "keep this round's edits … otherwise revert"
+    ├── evaluate.py        # Step 3 "Run across all the models", "Compare against no skills"
+    ├── metrics.py         # the scores gate.py and evaluate.py compare
+    └── escalate.py        # Step 4, the whole unknown-task loop (prototype)
 ```
 
 **Runner changes**
 
 | File | Change |
 |---|---|
-| `run_benchmark.py` | `--skills <library path \| none>` picks the library for the run. `--split train\|val\|test` runs only that split's tasks. Every result records the library version and its token count. |
-| `slicer_worker.py` | Puts the rendered library into Slicey's custom instructions before the prompt, and restores your own instructions afterwards. |
+| `run_benchmark.py` | `--skills <folder>` picks the skills folder for the run (default: no skills). `--split train\|val\|test` runs only that split's tasks; it can't be combined with `--tasks`. Every result records the skills folder (`skills`). |
+| `slicer_worker.py` | Puts the rendered library into Slicey's custom instructions before the prompt, and restores your own instructions afterwards. Every result records the length of the injected text (`skills_chars`). |
 
 **`skills/`: data**
 
@@ -283,11 +286,12 @@ Slicey-LocalLLM/
 | File | What it does |
 |---|---|
 | `split.py` | Makes the stratified 60/20/20 split by task id and category, and writes `splits.json`. |
-| `library.py` | Loads and saves skill files. Renders the library into the text that goes into the system prompt, and reports its token count and git version. Small models degrade with long prompts, so the token count is recorded with every result. |
-| `frontier.py` | The only place that calls the frontier model. It uses `claude -p` (Claude Code without the interactive session), so the calls run on the Claude Code subscription like the Opus baseline. Switching to the API would only change this file. |
-| `lint.py` | The leakage lint. It builds the forbidden list automatically: names and numbers from `task_prompts.md`, file names in `checks/test_files`, and node and segment names from the checks. A skill containing any of them is rejected, and the result says which string matched. A small allowlist covers general values, such as `-1000` for air in CT. |
-| `build.py` | Step 1. Collects the training chats and results, then runs: evaluate, draft, rewrite, lint. The skills that pass are saved as v1. It reads `splits.json`, so it can't pass validation or test chats to the frontier model by accident. |
-| `refine.py` | The Step 2 loop. Each round: run the benchmark on training and validation tasks, have the frontier model edit the skills from the training chats, rewrite and lint them, run again, and ask `gate.py` whether to keep the edits. A kept round is committed and tagged as the next version. A rejected one is reverted. Stops when the validation score stops improving. |
+| `library.py` | Loads and saves skill files, and renders the library into the text that goes into the system prompt. Small models degrade with long prompts, so the worker records the length of that text with every result. |
+| `lint.py` | The leakage lint. A skill is rejected if its `sources` aren't all training tasks, or if it contains a task id (`task 34`, `check_05`), a file or folder name from `checks/test_files`, an absolute path, 6+ words copied from any task prompt, a node or segment name the prompts ask for, or a number from the prompts. Every problem says which string matched. Generic Slicer words (`Sagittal`, `Bone`, …) and small integers are allowed. `python pipeline/lint.py` lints the whole library and exits with 1 if any skill fails. |
+| `frontier.py` | Finds what the current library doesn't solve yet. It reads one run's `results.jsonl`, keeps **only training tasks** (from `splits.json`), and lists the ones that didn't pass every repeat, with their outcome, check failures and chat log path. Harness errors are listed separately, since they aren't model failures. Writes `frontier.json` into the run folder. It doesn't call any model. Usage: `python pipeline/frontier.py --run_id <run folder name>`. |
+| `llm.py` | The only place that calls the frontier model. It uses `claude -p` (Claude Code without the interactive session), so the calls run on the Claude Code subscription like the Opus baseline. Switching to the API would only change this file. |
+| `build.py` | Step 1. Reads `frontier.json` (one or more runs), the task prompts and the trimmed chat logs it points to, then runs evaluate, draft and rewrite through `llm.py`, and lints the results. The skills that pass are saved as v1. Because it only gets what `frontier.py` selected, it can't pass validation or test chats to the frontier model by accident. |
+| `refine.py` | The Step 2 loop. Each round: run the benchmark on training and validation tasks, run `frontier.py` on the training run, have the frontier model edit the skills from those training chats, rewrite and lint them, run again, and ask `gate.py` whether to keep the edits. A kept round is committed and tagged as the next version. A rejected one is reverted. Stops when the validation score stops improving. |
 | `gate.py` | Compares two runs task by task. Returns keep or revert, and lists any task that passed before and now fails. |
 | `evaluate.py` | Step 3. Runs every model on the test split and the new tasks, with no skills, with generic docs and with the frozen library, each at least 3 times. |
 | `metrics.py` | Summarises results: pass rate as average and spread over repeats, tool-call success rate, faked outputs, frontier calls per task. |
