@@ -15,3 +15,18 @@ def split_infra(records):
             continue
         non_infra_err_record.append(record)
     return non_infra_err_record, infra_err_rec
+
+# return scores for each task, passes, attempts, pass rate
+def task_scores(records):
+    grouped_records = group_by_task(records)
+
+    scores = {}
+    for task_id, task_records in sorted(grouped_records.items()):
+        passes = sum(1 for r in task_records if r.get("passed"))
+        attempts = len(task_records)
+        scores[task_id] = {
+            "passes": passes,
+            "attempts": attempts,
+            "rate": passes / attempts,
+        }
+    return scores
