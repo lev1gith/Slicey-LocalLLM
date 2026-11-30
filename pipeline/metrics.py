@@ -30,3 +30,15 @@ def task_scores(records):
             "rate": passes / attempts,
         }
     return scores
+
+# takes records and returns one pass rate per repeat
+def repeat_scores(records):
+    groups = {}
+    for r in records:
+        groups.setdefault(r.get("repeat", 1), []).append(r)
+
+    rates = {}
+    for repeat, repeat_records in sorted(groups.items()):
+        passes = sum(1 for r in repeat_records if r.get("passed"))
+        rates[repeat] = passes / len(repeat_records)
+    return rates
