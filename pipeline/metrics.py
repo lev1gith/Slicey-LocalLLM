@@ -1,4 +1,3 @@
-from pathlib import Path
 from failure_summary import load_records, group_by_task, INFRA_ERRORS, RESULTS_DIR
 
 def load_run(path):
@@ -66,3 +65,12 @@ def run_score(records):
         "infra": len(infra_records),
         "tasks": scores_by_task,
     }
+
+def print_score(score):
+    header = f"{score['model']}, {score['run_id']}"
+    print(header)
+    for task_id, task in score["tasks"].items():
+        print(f"  {task_id:4} {task['passes']}/{task['attempts']}")
+    print(f"total {score['passes']}/{score['attempts']} ({score['rate']:.0%})  "
+          f"repeats {score['repeat_min']:.0%}–{score['repeat_max']:.0%}  "
+          f"infra {score['infra']}")
