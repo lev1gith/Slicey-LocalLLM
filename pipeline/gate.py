@@ -2,6 +2,11 @@ from metrics import RESULTS_DIR, load_run, run_score
 import json
 import datetime
 
+PASS_RATE = 2/3  # success rate a task has to reach before gate counts it as passed
+# used for the rule that says that tasks that passed before should still pass
+# task should pass 2 out of 3 times
+
+
 # score each run with metrics.run_score; returns {model: score}
 # (one run per model, so old and new runs can be paired by model)
 def load_scores(run_ids):
@@ -14,3 +19,12 @@ def load_scores(run_ids):
         scores[score['model']] = score
 
     return scores
+
+
+# task ids the run counts ass passed
+def passed_tasks(score):
+    tasks_passed_treshold = set()
+    for task_id, task_score in score["tasks"].items():
+        if task_score["rate"] >= PASS_RATE:
+            tasks_passed_treshold.add(task_id)
+    return tasks_passed_treshold
