@@ -21,10 +21,20 @@ def load_scores(run_ids):
     return scores
 
 
-# task ids the run counts ass passed
+# task ids the run counts as passed
 def passed_tasks(score):
     tasks_passed_treshold = set()
     for task_id, task_score in score["tasks"].items():
         if task_score["rate"] >= PASS_RATE:
             tasks_passed_treshold.add(task_id)
     return tasks_passed_treshold
+
+
+# per model, the tasks that passed in the old run but not in the new one
+def regressions(old, new):
+    regressed_runs = {}
+    for model in old:
+        difference = passed_tasks(old[model]) - passed_tasks(new[model])
+        if len(difference) != 0:
+            regressed_runs[model] = sorted(difference)
+    return regressed_runs
