@@ -215,7 +215,7 @@ Each round:
 3. Rewrite and lint the edited skills, as in Step 1.
 4. **Gate:** keep the round's edits only if the validation score goes up and no task that passed before now fails. Otherwise revert to the previous version. The round's edits are judged together, because skills affect each other.
 
-Each kept round is a new library version (v1, v2, …). Every run records which version it used. Stop when the validation score stops improving.
+Each kept round is a new library version (v1, v2, …), tagged in git as `skills-v1`, `skills-v2`, …. Each round's runs go in their own folder (see [Refinement output](#refinement-output)). Stop when the validation score stops improving.
 
 ### Step 3: Evaluation
 
@@ -368,3 +368,25 @@ results/build/<timestamp>/
 ```
 
 Skills that pass lint go straight into `skills/library/`. The build folder is the record of how they were made: which prompt, which reply, and what was rejected. The two steps above produce two build folders.
+
+#### Refinement output
+
+The library stays in one folder, `skills/library/`, and its versions are git tags. A run's records don't say which version they used, so each round's runs get their own folder. It's one folder per round, not per version, because a rejected round still has runs to keep:
+
+```
+results/part2/
+├── round0/                  # library skills-v1
+│   ├── train_runs/          # evidence for round 1
+│   └── validation_runs/     # the score the first gate compares against
+├── round1/                  # the candidate made in round 1
+│   ├── build/               # refine prompts and replies
+│   ├── train_runs/
+│   ├── validation_runs/
+│   └── gate.json            # keep (tagged skills-v2) or revert
+├── round2/
+│   └── ...
+└── no_skills/
+    └── validation_runs/     # validation without skills, for comparison
+```
+
+If a round is kept, the next round refines from its `train_runs` and is gated against its `validation_runs`. If it's rejected, the library goes back to the previous tag, and the next round starts again from the last kept round's folders.
