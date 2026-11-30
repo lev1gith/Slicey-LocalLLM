@@ -41,11 +41,15 @@ Alternatives considered:
 
 Notes:
 
-- All local models run with a context length of 32,768 tokens. The other inference settings are LM Studio's defaults.
+- All local models run with a context length of 32,768 tokens and 1 parallel prediction slot ("Max Concurrent Predictions" in each model's default load settings). The other inference settings are LM Studio's defaults.
 - 8B and 12B models were too resource-intensive for this machine, and 2B models couldn't do even the most basic tasks. That leaves the 3–4B range.
 - Llama 3.2 3B was trained partly on the outputs of Llama 3.1 8B and 70B (distillation). It's included as a small model that learned from a much larger one, and it adds a fourth model family (Mistral, NVIDIA, Qwen, Meta).
 - The local models run through Slicey's `server` backend: Claude Code pointed at LM Studio's Anthropic-compatible API. So they get the same agent loop, tools and system prompt as Opus. Slicey asks for reasoning, so models that support it (e.g. Nemotron) run with reasoning on.
 - The frontier model runs through Slicey's Claude Code backend, not LM Studio. It's selected as `Opus 5.5` in Slicey's model list, and it runs on a Claude Code subscription, so there's no per-token bill.
+
+#### Why one parallel slot
+
+The benchmark runs one task at a time, so extra slots only cost time. LM Studio keeps a separate prompt cache per slot. With 4 slots, a request that lands on an unused slot has to process the whole prompt again: with the skills library in the prompt (about 11k tokens) that took 64 s, almost half a task's 150 s limit. A timed-out task can also keep generating on one slot while the next task starts on another, which slows both. With 1 slot, the prompt is processed once per run and every task reuses it.
 
 ## Repository structure
 
