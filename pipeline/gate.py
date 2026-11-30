@@ -38,3 +38,41 @@ def regressions(old, new):
         if len(difference) != 0:
             regressed_runs[model] = sorted(difference)
     return regressed_runs
+
+# keep the new library only if the total val passes over all models went up
+# and no model lost a task it passed before; otherwise revert
+def decide(old, new):
+    if set(old) != set(new):
+        raise ValueError(f"models differ: only old {sorted(set(old) - set(new))}, "
+                         f"only new {sorted(set(new) - set(old))}")
+    for model in old:
+        old_tasks, new_tasks = set(old[model]["tasks"]), set(new[model]["tasks"])
+        if old_tasks != new_tasks:
+            raise ValueError(f"{model}: tasks differ (did a run stop early?): "
+                             f"only old {sorted(old_tasks - new_tasks)}, "
+                             f"only new {sorted(new_tasks - old_tasks)}")
+
+    old_total = sum(score["passes"] for score in old.values())
+    new_total = sum(score["passes"] for score in new.values())
+    lost = regressions(old, new)
+
+    if lost:
+        decision = "revert"
+        reason = "regressions: " + "; ".join(f"{m} {', '.join(t)}" for m, t in lost.items())
+    elif new_total <= old_total:
+        decision = "revert"
+        reason = f"score didn't go up ({old_total} -> {new_total})"
+    else:
+        decision = "keep"
+        reason = f"{old_total} -> {new_total} passes, no regressions"
+
+    return {
+        "decision": decision,
+        "reason": reason,
+        "old_total": old_total,
+        "new_total": new_total,
+        "regressions": lost,
+        "per_model": {m: [old[m]["passes"], new[m]["passes"]] for m in sorted(old)},
+        "old_runs": {m: old[m]["run_id"] for m in sorted(old)},
+        "new_runs": {m: new[m]["run_id"] for m in sorted(new)},
+    }
