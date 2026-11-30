@@ -74,3 +74,19 @@ def print_score(score):
     print(f"total {score['passes']}/{score['attempts']} ({score['rate']:.0%})  "
           f"repeats {score['repeat_min']:.0%}–{score['repeat_max']:.0%}  "
           f"infra {score['infra']}")
+
+
+if __name__ == "__main__":
+
+    import argparse
+    p = argparse.ArgumentParser(description="Pass rates per task and per repeat for one benchmark run")
+    p.add_argument("--run_id", required=True,
+                    help="run folder name in results/, e.g. qwen3-5-4b_2026-11-26T23-28-28")
+
+    args = p.parse_args()
+    path = RESULTS_DIR / args.run_id
+
+    if not (path / "results.jsonl").exists():
+        p.error(f"no results.jsonl in {path}")
+
+    print_score(run_score(load_run(path)))
