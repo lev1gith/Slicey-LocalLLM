@@ -1,10 +1,11 @@
 from build import (group_failures, build_evidence, keep_draft_identity, lint_feedback, load_json,
-    rewrite_feedback, call_claude, parse_skills, write_rejected)
+    rewrite_feedback, call_claude, parse_skills, write_rejected, NAME_OK)
 from lint import lint_skill, load_prompts
 from library import load_library, render, save_skill, SKILLS_PATH
 from build import RESULTS_DIR, ROOT, PROMPTS_DIR, REWRITE_TEMPLATE
 from failure_summary import SUMMARY_FILE
 import json
+import re
 import subprocess
 
 REFINE_TEMPLATE = PROMPTS_DIR / "refine_skills.md"
@@ -40,8 +41,78 @@ def main(summary_files, reference_file, round_no, categories=None):
         refine_category(category, evidence, refine_template, rewrite_template, build_dir)
 
 
-def parse_actions(reply, category):
-    pass
+ACTIONS = ("update", "add", "remove")
+SKILL_FIELDS = ("description", "sources", "reason", "body")   # needed by update and add
+
+
+# Claude's reply (a JSON list of changes) -> checked change dicts; anything malformed
+# is skipped with a message. update/remove must name an existing skill, add a new one.
+# An update keeps the skill's own category and merges its sources with the new ones.
+def parse_actions(reply, category, library):
+    text = reply.strip()
+    text = re.sub(r"^```(?:json)?\s*\n", "", text)   # fences, in case Claude added them anyway
+    text = re.sub(r"\n```\s*$", "", text)
+    try:
+        items = json.loads(text)
+    except ValueError as e:
+        print(f"   reply is not valid JSON: {e}")
+        return []
+    if not isinstance(items, list):
+        print(f"   reply is not a JSON list but {type(items).__name__}")
+        return []
+
+    changes = []
+    for i, item in enumerate(items):
+        if not isinstance(item, dict):
+            print(f"   skipped item {i}: not an object")
+            continue
+        action = item.get("action")
+        name = str(item.get("name", "")).strip()
+        if action not in ACTIONS:
+            print(f"   skipped item {i}: unknown action {action!r}")
+            continue
+        if not NAME_OK.match(name):
+            print(f"   skipped item {i}: name {name!r} is not snake_case")
+            continue
+        if action in ("update", "remove") and name not in library:
+            print(f"   skipped {action} {name}: no such skill in the library")
+            continue
+        if action == "add" and name in library:
+            print(f"   skipped add {name}: a skill with this name already exists")
+            continue
+
+        if action == "remove":
+            if not item.get("reason"):
+                print(f"   skipped remove {name}: no reason given")
+                continue
+            changes.append({"action": "remove", "name": name,
+                            "reason": " ".join(str(item["reason"]).split())})
+            continue
+
+        missing = [key for key in SKILL_FIELDS if not item.get(key)]
+        if missing:
+            print(f"   skipped {action} {name}: missing {', '.join(missing)}")
+            continue
+        sources = item["sources"]
+        if not isinstance(sources, list):
+            sources = [sources]
+        sources = [str(s).strip() for s in sources]
+        if action == "update":
+            skill_category = library[name]["category"]
+            sources = sorted(set(library[name]["sources"]) | set(sources))
+        else:
+            skill_category = category
+
+        changes.append({
+            "action": action,
+            "name": name,
+            "description": " ".join(str(item["description"]).split()),  # one line, for the header
+            "category": skill_category,
+            "sources": sources,
+            "reason": " ".join(str(item["reason"]).split()),
+            "body": str(item["body"]).strip(),
+        })
+    return changes
 
 
 def refine_category(category, evidence, refine_template, rewrite_template, build_dir):
