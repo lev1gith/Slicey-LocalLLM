@@ -22,7 +22,7 @@ def run_gate(old_runs, new_runs, round_no):
     out_dir = RESULTS_DIR / "part2" / f"round{round_no}"
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "gate.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(f"Path: {out_dir} / gate.json")
+    print(f"Path: {out_dir / 'gate.json'}")
 
     return result
 
@@ -96,3 +96,18 @@ def decide(old, new):
         "old_runs": {m: old[m]["run_id"] for m in sorted(old)},
         "new_runs": {m: new[m]["run_id"] for m in sorted(new)},
     }
+
+if __name__ == "__main__":
+
+    import argparse
+    p = argparse.ArgumentParser(description="Keep or revert a refinement round by comparing validation runs")
+    p.add_argument("--old_runs", required=True,
+                    help="enter path of the old runs in results/, one per model", nargs="+")
+    p.add_argument("--new_runs", required=True,
+                    help="enter path of the new runs in results/, one per model", nargs="+")
+    p.add_argument("--round", type=int, required=True,
+                    help="enter the round number")
+
+    args = p.parse_args()
+
+    run_gate(args.old_runs, args.new_runs, args.round)
