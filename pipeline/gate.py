@@ -6,6 +6,26 @@ PASS_RATE = 2/3  # success rate a task has to reach before gate counts it as pas
 # used for the rule that says that tasks that passed before should still pass
 # task should pass 2 out of 3 times
 
+# runs gate, decide if the new library should be kept or not, return and save the gate.json file about the decision
+def run_gate(old_runs, new_runs, round_no):
+    old_run_scores = load_scores(old_runs)
+    new_run_scores = load_scores(new_runs)
+
+    result = decide(old_run_scores, new_run_scores)
+    result["round"] = round_no
+    result["timestamp"] = datetime.datetime.now().isoformat(timespec="seconds")
+
+    print(f"{result['decision'].upper()}, {result['reason']}")
+    for model, (old_passes, new_passes) in result["per_model"].items():
+        print(f"{model}: {old_passes} --> {new_passes}")
+
+    out_dir = RESULTS_DIR / "part2" / f"round{round_no}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "gate.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"Path: {out_dir} / gate.json")
+
+    return result
+
 
 # score each run with metrics.run_score; returns {model: score}
 # (one run per model, so old and new runs can be paired by model)
