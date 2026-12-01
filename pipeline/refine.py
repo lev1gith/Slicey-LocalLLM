@@ -212,3 +212,32 @@ def log_entry(category, change, status, problems=None):
     if problems:
         entry["problems"] = problems
     return entry
+
+
+if __name__ == "__main__":
+    import argparse
+    p = argparse.ArgumentParser(description="Refine the skills library from the failing train tasks of one round")
+    p.add_argument("--run_ids", nargs="+", required=True,
+                   help="train runs with the current library, relative to results/, one per model, "
+                        "e.g. part2/round0/train_runs/qwen3-5-4b_2026-11-30T11-14-07")
+    p.add_argument("--reference_run", required=True,
+                   help="run of the frontier model (e.g. Opus) whose passed chats are shown as examples")
+    p.add_argument("--round", type=int, required=True,
+                   help="round number; prompts, replies and changes.json go to results/part2/round<N>/build/")
+    p.add_argument("--categories", nargs="+",
+                   choices=["load", "segment", "measure", "view", "export"],
+                   help="only refine these categories (default: all)")
+    args = p.parse_args()
+
+    summary_files = []
+    for run_id in args.run_ids:
+        path = RESULTS_DIR / run_id / SUMMARY_FILE
+        if not path.exists():
+            p.error(f"no {SUMMARY_FILE} in {path.parent}, run failure_summary.py on it first")
+        summary_files.append(path)
+
+    reference_file = RESULTS_DIR / args.reference_run / SUMMARY_FILE
+    if not reference_file.exists():
+        p.error(f"no {SUMMARY_FILE} in {reference_file.parent}, run failure_summary.py on it first")
+
+    main(summary_files, reference_file, args.round, categories=args.categories)
