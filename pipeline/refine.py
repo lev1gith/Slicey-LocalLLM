@@ -7,6 +7,7 @@ from failure_summary import SUMMARY_FILE
 import json
 import re
 import subprocess
+from build import fill_template, MAX_ROUNDS
 
 REFINE_TEMPLATE = PROMPTS_DIR / "refine_skills.md"
 
@@ -33,12 +34,19 @@ def main(summary_files, reference_file, round_no, categories=None):
     build_dir = RESULTS_DIR / "part2" / f"round{round_no}" / "build"
     build_dir.mkdir(parents=True, exist_ok=True)
     print(f"Refine --> {build_dir}")
+    size_before = len(render(load_library()))
+    log = []
     for category, tasks in sorted(groups.items()):
         if categories and category not in categories:
             continue
         evidence = build_evidence(tasks, prompts, reference, reference_file.parent)
         print(f"== {category}: tasks {', '.join(sorted(tasks))}")
-        refine_category(category, evidence, refine_template, rewrite_template, build_dir)
+        log += refine_category(category, evidence, refine_template, rewrite_template, build_dir)
+
+    # what this round changed and why, next to the prompts and replies
+    (build_dir / "changes.json").write_text(json.dumps(log, indent=2, ensure_ascii=False), encoding="utf-8")
+    # the library goes into a small context, so it shouldn't grow
+    print(f"library: {size_before} -> {len(render(load_library()))} chars")
 
 
 ACTIONS = ("update", "add", "remove")
@@ -115,5 +123,92 @@ def parse_actions(reply, category, library):
     return changes
 
 
+# Step 2 for one category: ask for changes -> rewrite the updates and adds -> lint -> save.
+# Skills that fail lint go back to Claude with lint's problems, up to MAX_ROUNDS.
+# Removes are carried out at the end. Returns one log entry per change, for changes.json.
 def refine_category(category, evidence, refine_template, rewrite_template, build_dir):
-    pass
+    feedback = ""
+    failed = []
+    removes = []
+    log = []
+    for round_no in range(1, MAX_ROUNDS + 1):
+        label = f"{category}_r{round_no}"
+        # loaded every round, so a second round sees what the first one saved
+        library = load_library()
+
+        prompt = fill_template(refine_template, category, evidence, render(library), feedback)
+        changes = parse_actions(call_claude(build_dir, f"{label}_refine", prompt), category, library)
+        edits = [c for c in changes if c["action"] != "remove"]
+        removes += [c for c in changes if c["action"] == "remove"]
+        print(f"   round {round_no}: {len(edits)} updates/adds, {len(removes)} removes so far")
+        if not edits:
+            failed = []
+            break
+
+        # the rewrite sees only the skill fields, not action/reason
+        shown = [{k: e[k] for k in ("name", "category", "sources", "description", "body")} for e in edits]
+        rewrite_prompt = (rewrite_template
+                          .replace("{LINT_FEEDBACK}", rewrite_feedback(failed) if round_no > 1 else "")
+                          .replace("{SKILLS}", json.dumps(shown, indent=2, ensure_ascii=False)))
+        rewritten = parse_skills(call_claude(build_dir, f"{label}_rewrite", rewrite_prompt), category)
+        rewritten = keep_draft_identity(rewritten, edits)
+        # parse_skills sets every category to this one: take category, action and reason from the edit
+        by_name = {e["name"]: e for e in edits}
+        for skill in rewritten:
+            for key in ("category", "action", "reason"):
+                skill[key] = by_name[skill["name"]][key]
+        print(f"   round {round_no}: {len(rewritten)} after the rewrite")
+
+        passed, failed = lint_changes(rewritten)
+        for skill in passed:
+            path = save_skill(skill)
+            print(f"   {skill['action']}d {skill['name']} -> {path.relative_to(ROOT)}")
+            log.append(log_entry(category, skill, "saved"))
+        for skill, problems in failed:
+            print(f"   failed lint: {skill['name']}")
+            for problem in problems:
+                print(f"      {problem}")
+
+        if not failed:
+            break
+        feedback = lint_feedback(failed)
+
+    write_rejected(failed, build_dir)
+    for skill, problems in failed:
+        log.append(log_entry(category, skill, "rejected", problems))
+
+    for change in removes:
+        path = SKILLS_PATH / f"{change['name']}.md"
+        if path.exists():
+            path.unlink()
+            print(f"   removed {change['name']}: {change['reason']}")
+            log.append(log_entry(category, change, "removed"))
+
+    saved = sum(1 for entry in log if entry["status"] == "saved")
+    print(f"   {category}: {saved} saved, {len(failed)} rejected, "
+          f"{sum(1 for e in log if e['status'] == 'removed')} removed")
+    return log
+
+
+# lint each changed skill; "already exists" is only a problem for an add,
+# since an update is meant to replace the existing file
+def lint_changes(skills):
+    passed, failed = [], []
+    for skill in skills:
+        problems = lint_skill(skill)
+        if skill["action"] == "add" and (SKILLS_PATH / f"{skill['name']}.md").exists():
+            problems.append("a skill with this name already exists in the library")
+        if problems:
+            failed.append((skill, problems))
+        else:
+            passed.append(skill)
+    return passed, failed
+
+
+# one line of changes.json
+def log_entry(category, change, status, problems=None):
+    entry = {"category": category, "action": change["action"], "name": change["name"],
+             "reason": change.get("reason", ""), "status": status}
+    if problems:
+        entry["problems"] = problems
+    return entry
