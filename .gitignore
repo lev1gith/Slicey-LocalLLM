@@ -221,3 +221,6 @@ __marimo__/
 
 # MacOS
 .DS_Store
+
+# scene files of the refinement runs (large; results.jsonl has the check results)
+results/part2/**/*.mrb
