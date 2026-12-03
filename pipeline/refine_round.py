@@ -5,6 +5,9 @@ from build import ROOT
 import json, shutil, subprocess, sys, time
 
 REPEATS = 3   # attempts per task in every val and train run
+# the models Step 2 refines for, as named in Slicey (and in results.jsonl)
+LOCAL_MODELS = ["qwen3-5-4b", "nvidia/nemotron-3-nano-4b", "mistralai/ministral-3-3b", "llama-3.2-3b-instruct"]
+REFERENCE_RUN = "Opus 5.5_2026-11-29T12-34-07"   # Opus run from Step 1, without skills
 
 # one round of refinement: refine -> val runs -> gate -> (keep) train runs -> git commands.
 # Resumable: every step is skipped if its output already exists.
@@ -158,3 +161,22 @@ def print_git_commands(result, round_no):
         print("  git checkout -- skills/library")
         print("  git clean -fd skills/library   # removes the skills this round added")
         print(f"The next round starts from {version} again.")
+
+
+if __name__ == "__main__":
+    import argparse
+    p = argparse.ArgumentParser(description="Run one refinement round: refine -> val runs -> gate -> "
+                                            "(keep) train runs. Rerun the same command to resume.")
+    p.add_argument("--round", type=int, required=True,
+                   help="round number (1, 2, ...); everything goes to results/part2/round<N>/")
+    p.add_argument("--models", nargs="+", default=LOCAL_MODELS,
+                   help="the models whose runs the round uses (refine evidence, val, gate, train), "
+                        "named as in Slicey; use the same set every round "
+                        f"(default: all local models: {' '.join(LOCAL_MODELS)})")
+    p.add_argument("--reference_run", default=REFERENCE_RUN,
+                   help=f"frontier run whose passed chats are shown as examples (default: {REFERENCE_RUN})")
+    args = p.parse_args()
+    if args.round < 1:
+        p.error("--round must be 1 or more (round 0 is the skills-v1 library)")
+
+    main(args.round, args.models, args.reference_run)
