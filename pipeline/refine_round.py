@@ -4,6 +4,8 @@ from failure_summary import main as summarize, load_records, load_splits, SUMMAR
 from build import ROOT
 import json, shutil, subprocess, sys, time
 
+REPEATS = 3   # attempts per task in every val and train run
+
 # one round of refinement, skills edit + test to keep or revert
 
 def main(round_no, models, reference_run):
@@ -41,3 +43,12 @@ def find_runs(folder, models):
             continue   # no run yet for this model
         runs[model] = str(matches[-1].relative_to(RESULTS_DIR))   # newest timestamp
     return runs
+
+
+# True if the run has every task of the split REPEATS times; a crashed or stopped run doesn't
+# (infra errors are records too, so they count as attempts)
+def is_complete(run_dir, split):
+    if not (run_dir / "results.jsonl").is_file():
+        return False
+    expected = len(load_splits()[split]) * REPEATS
+    return len(load_records(run_dir)) >= expected
