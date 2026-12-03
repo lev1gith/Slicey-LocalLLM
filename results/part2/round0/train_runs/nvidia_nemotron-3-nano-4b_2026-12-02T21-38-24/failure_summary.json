@@ -1,0 +1,806 @@
+{
+  "run_id": "nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24",
+  "model": "nvidia/nemotron-3-nano-4b",
+  "passed": [
+    "06",
+    "23"
+  ],
+  "failing": [
+    {
+      "task_id": "01",
+      "category": "load",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": true,
+          "failures": [],
+          "wall_s": 151.02,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task01_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": true,
+          "failures": [],
+          "wall_s": 151.89,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task01_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": true,
+          "failures": [],
+          "wall_s": 151.28,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task01_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "03",
+      "category": "load",
+      "attempts": 3,
+      "passes": 2,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode named 'Synthetic DICOM CT', found 0"
+          ],
+          "wall_s": 151.49,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task03_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 142.79,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task03_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 119.27,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task03_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "05",
+      "category": "load",
+      "attempts": 3,
+      "passes": 2,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 126.39,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task05_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": true,
+          "failures": [],
+          "wall_s": 150.84,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task05_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 69.25,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task05_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "10",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 1,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": true,
+          "failures": [],
+          "wall_s": 151.19,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task10_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 2",
+            "expected 1 vtkMRMLSegmentationNode named 'Named Segment Test', found 2"
+          ],
+          "wall_s": 151.44,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task10_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 132.63,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task10_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "12",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode named 'Two Range Segmentation', found 2"
+          ],
+          "wall_s": 151.01,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task12_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 2"
+          ],
+          "wall_s": 150.71,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task12_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 0",
+            "expected 1 vtkMRMLSegmentationNode named 'Two Range Segmentation', found 0"
+          ],
+          "wall_s": 37.65,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task12_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "13",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0"
+          ],
+          "wall_s": 150.95,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task13_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0"
+          ],
+          "wall_s": 150.83,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task13_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0"
+          ],
+          "wall_s": 14.36,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task13_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "15",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0"
+          ],
+          "wall_s": 151.02,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task15_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0"
+          ],
+          "wall_s": 151.45,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task15_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0"
+          ],
+          "wall_s": 18.2,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task15_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "17",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no segment named 'Central Label' in 'Labelmap Segmentation'"
+          ],
+          "wall_s": 151.02,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task17_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no segment named 'Central Label' in 'Labelmap Segmentation'"
+          ],
+          "wall_s": 150.65,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task17_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLLabelMapVolumeNode loaded from labelmap.nrrd, found 0",
+            "expected 1 vtkMRMLSegmentationNode named 'Labelmap Segmentation', found 0"
+          ],
+          "wall_s": 15.25,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task17_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "18",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 3"
+          ],
+          "wall_s": 150.95,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task18_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "segmentation has no closed-surface representation"
+          ],
+          "wall_s": 150.98,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task18_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0"
+          ],
+          "wall_s": 4.23,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task18_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "19",
+      "category": "measure",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLMarkupsFiducialNode named 'Target Point', found 0"
+          ],
+          "wall_s": 150.99,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task19_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [
+            "expected 1 vtkMRMLMarkupsFiducialNode named 'Target Point', found 2"
+          ],
+          "wall_s": 122.74,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task19_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLMarkupsFiducialNode named 'Target Point', found 0"
+          ],
+          "wall_s": 24.97,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task19_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "20",
+      "category": "measure",
+      "attempts": 3,
+      "passes": 1,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLMarkupsLineNode named '50 mm Test Line', found 0"
+          ],
+          "wall_s": 151.0,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task20_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 129.16,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task20_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLMarkupsLineNode named '50 mm Test Line', found 0"
+          ],
+          "wall_s": 151.06,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task20_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "24",
+      "category": "measure",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 0",
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0",
+            "expected 1 vtkMRMLTableNode named 'Tumor Statistics', found 0"
+          ],
+          "wall_s": 150.47,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task24_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLTableNode named 'Tumor Statistics', found 0"
+          ],
+          "wall_s": 150.83,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task24_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLTableNode named 'Tumor Statistics', found 0"
+          ],
+          "wall_s": 150.74,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task24_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "25",
+      "category": "measure",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0",
+            "expected 1 vtkMRMLTableNode named 'Tumor Volume', found 0"
+          ],
+          "wall_s": 150.94,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task25_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLTableNode named 'Tumor Volume', found 0"
+          ],
+          "wall_s": 150.96,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task25_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 0",
+            "expected 1 vtkMRMLTableNode named 'Tumor Volume', found 0"
+          ],
+          "wall_s": 150.94,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task25_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "27",
+      "category": "view",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 0"
+          ],
+          "wall_s": 151.0,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task27_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 2"
+          ],
+          "wall_s": 145.71,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task27_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 2"
+          ],
+          "wall_s": 150.96,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task27_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "28",
+      "category": "view",
+      "attempts": 3,
+      "passes": 2,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 80.22,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task28_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 0"
+          ],
+          "wall_s": 151.25,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task28_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 79.61,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task28_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "32",
+      "category": "view",
+      "attempts": 3,
+      "passes": 1,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": true,
+          "failures": [],
+          "wall_s": 150.74,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task32_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "color (0.9, 0.9, 0.3), expected (0.1, 0.4, 0.9)",
+            "opacity 1.000, expected 0.65"
+          ],
+          "wall_s": 150.97,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task32_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 62.21,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task32_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "33",
+      "category": "view",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no volume rendering for the volume"
+          ],
+          "wall_s": 151.09,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task33_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": true,
+          "failures": [],
+          "wall_s": 151.09,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task33_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no volume rendering for the volume"
+          ],
+          "wall_s": 151.21,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task33_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "34",
+      "category": "export",
+      "attempts": 3,
+      "passes": 1,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "scene file has 0 Volume nodes named 'Benchmark CT', expected 1",
+            "scene file has 0 Segmentation nodes named 'Island Segmentation', expected 1"
+          ],
+          "wall_s": 151.11,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task34_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 134.48,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task34_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "scene file has 2 Volume nodes named 'Benchmark CT', expected 1"
+          ],
+          "wall_s": 151.04,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task34_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "36",
+      "category": "export",
+      "attempts": 3,
+      "passes": 2,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 104.43,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task36_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": true,
+          "failures": [],
+          "wall_s": 150.51,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task36_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 42.79,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task36_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "38",
+      "category": "export",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no file at outputs/tumor_mask.stl"
+          ],
+          "wall_s": 151.42,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task38_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no file at outputs/tumor_mask.stl"
+          ],
+          "wall_s": 150.91,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task38_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no file at outputs/tumor_mask.stl"
+          ],
+          "wall_s": 151.1,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task38_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "39",
+      "category": "export",
+      "attempts": 3,
+      "passes": 1,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": true,
+          "failures": [],
+          "wall_s": 151.0,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task39_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 146.25,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task39_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no file at outputs/fiducials_export.mrk.json"
+          ],
+          "wall_s": 151.1,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task39_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "40",
+      "category": "export",
+      "attempts": 3,
+      "passes": 2,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 148.55,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task40_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": true,
+          "failures": [],
+          "wall_s": 150.98,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task40_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 81.56,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round0/train_runs/nvidia_nemotron-3-nano-4b_2026-12-02T21-38-24/outputs/task40_rep3_chat.md"
+        }
+      ]
+    }
+  ],
+  "infra": []
+}
