@@ -27,3 +27,17 @@ def base_round(round_no):
             if gate["decision"] == "keep":
                 return k
     return 0
+
+
+# return {model: run_id} for the runs in one folder, where run_id is relative to results/
+def find_runs(folder, models):
+    runs = {}
+    if not folder.is_dir():
+        return runs
+    for model in models:
+        prefix = model.replace("/", "_") + "_"   # run folders are <model>_<timestamp>
+        matches = sorted(d for d in folder.iterdir() if d.is_dir() and d.name.startswith(prefix))
+        if not matches:
+            continue   # no run yet for this model
+        runs[model] = str(matches[-1].relative_to(RESULTS_DIR))   # newest timestamp
+    return runs
