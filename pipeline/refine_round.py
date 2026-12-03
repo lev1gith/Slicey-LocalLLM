@@ -6,12 +6,68 @@ import json, shutil, subprocess, sys, time
 
 REPEATS = 3   # attempts per task in every val and train run
 
-# one round of refinement, skills edit + test to keep or revert
-
+# one round of refinement: refine -> val runs -> gate -> (keep) train runs -> git commands.
+# Resumable: every step is skipped if its output already exists.
 def main(round_no, models, reference_run):
-    log = refine_main(SUMMARY_FILE, reference_run, round_no)
+    base = base_round(round_no)
+    out = round_dir(round_no)
+    print(f"Round: {round_no} starts from: round {base}")
 
-    gate_result = run_gate()
+    # 1. evidence: the base round's train runs, complete, one per model, with summaries
+    train = find_runs(round_dir(base) / "train_runs", models)
+    for model in models:
+        if model not in train:
+            raise SystemExit(f"no train run for {model} in {round_dir(base) / 'train_runs'}")
+        run = train[model]
+        if not is_complete(RESULTS_DIR / run, "train"):
+            raise SystemExit(f"train run {run} is incomplete, rerun it first")
+        if not (RESULTS_DIR / run / SUMMARY_FILE).exists():
+            summarize(RESULTS_DIR / run)
+
+    # 2. refine (skipped on resume: the library then has uncommitted changes and refine would stop)
+    if (out / "build" / "changes.json").exists():
+        print(f"refine already done ({out / 'build' / 'changes.json'}), skipping")
+    else:
+        summary_files = [RESULTS_DIR / run / SUMMARY_FILE for run in train.values()]
+        reference_file = RESULTS_DIR / reference_run / SUMMARY_FILE
+        if not reference_file.exists():
+            raise SystemExit(f"no {SUMMARY_FILE} in {reference_file.parent}")
+        refine_main(summary_files, reference_file, round_no)
+
+    # 3. val runs with the new library
+    new = run_missing(models, "val", out / "validation_runs")
+
+    # 4. gate: base round's val runs vs this round's
+    gate_file = out / "gate.json"
+    if gate_file.exists():
+        result = json.loads(gate_file.read_text(encoding="utf-8"))
+        print(f"gate already done: {result['decision'].upper()}, {result['reason']}")
+    else:
+        old = find_runs(round_dir(base) / "validation_runs", models)
+        missing = [m for m in models if m not in old]
+        if missing:
+            raise SystemExit(f"no val run in {round_dir(base) / 'validation_runs'} for {', '.join(missing)}")
+        result = run_gate(list(old.values()), list(new.values()), round_no)
+
+    # 5. keep: train runs with the new library = evidence for the next round
+    if result["decision"] == "keep":
+        run_missing(models, "train", out / "train_runs")
+
+    print_git_commands(result, round_no)
+
+
+# for each model, the complete run of this split in dest, running the benchmark if
+# there is none yet (an incomplete run from a crash is left there and run again)
+def run_missing(models, split, dest):
+    runs = {}
+    for model in models:
+        run = find_runs(dest, [model]).get(model)
+        if run and is_complete(RESULTS_DIR / run, split):
+            print(f"{split} run for {model} already done: {run}")
+        else:
+            run = run_benchmark(model, split, dest)
+        runs[model] = run
+    return runs
 
 
 # turn round number to path
