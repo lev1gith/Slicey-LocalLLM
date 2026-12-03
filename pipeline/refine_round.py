@@ -52,3 +52,29 @@ def is_complete(run_dir, split):
         return False
     expected = len(load_splits()[split]) * REPEATS
     return len(load_records(run_dir)) >= expected
+
+
+# run the benchmark for one model on one split with the current library,
+# then move the new run folder from results/ into dest; returns its run id
+def run_benchmark(model, split, dest):
+    print(f"== benchmark {model} ({split}) -> {dest.relative_to(RESULTS_DIR)}")
+    start = time.time()
+    try:
+        subprocess.run([sys.executable, "runner/run_benchmark.py",
+                        "--model", model,
+                        "--split", split,
+                        "--skills", "skills/library",
+                        "--repeats", str(REPEATS)],
+                       cwd=ROOT, check=True)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        raise SystemExit(f"benchmark failed for {model} ({split}); rerun the round to resume")
+
+    # the runner writes to the top of results/: take its newest folder for this model,
+    # only if it changed after start (so an older run is never moved by mistake)
+    new = find_runs(RESULTS_DIR, [model]).get(model)
+    if new is None or (RESULTS_DIR / new).stat().st_mtime < start:
+        raise SystemExit(f"couldn't find the new run folder for {model} in {RESULTS_DIR}")
+
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(RESULTS_DIR / new), str(dest / new))
+    return str((dest / new).relative_to(RESULTS_DIR))
