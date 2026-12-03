@@ -78,3 +78,27 @@ def run_benchmark(model, split, dest):
     dest.mkdir(parents=True, exist_ok=True)
     shutil.move(str(RESULTS_DIR / new), str(dest / new))
     return str((dest / new).relative_to(RESULTS_DIR))
+
+
+# print the git commands for the gate's decision (this script never runs git itself):
+# keep -> commit and tag the new version, revert -> throw the candidate library away
+def print_git_commands(result, round_no):
+    kept = 0
+    for k in range(1, round_no + 1):
+        gate_file = round_dir(k) / "gate.json"
+        if gate_file.exists() and json.loads(gate_file.read_text(encoding="utf-8"))["decision"] == "keep":
+            kept += 1
+    version = f"skills-v{1 + kept}"   # v1 is round 0
+
+    print()
+    if result["decision"] == "keep":
+        print(f"KEEP: the library is now {version}. Commit and tag it:")
+        print("  git add skills/library")
+        print(f'  git commit -m "(#6) {version}: round {round_no} kept '
+              f'({result["old_total"]} -> {result["new_total"]} val passes)"')
+        print(f"  git tag {version}")
+    else:
+        print(f"REVERT: throw the candidate away, the library stays {version}:")
+        print("  git checkout -- skills/library")
+        print("  git clean -fd skills/library   # removes the skills this round added")
+        print(f"The next round starts from {version} again.")
