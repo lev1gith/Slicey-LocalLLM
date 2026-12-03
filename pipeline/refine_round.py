@@ -1,0 +1,29 @@
+from refine import main as refine_main
+from gate import run_gate
+from failure_summary import main as summarize, load_records, load_splits, SUMMARY_FILE, RESULTS_DIR
+from build import ROOT
+import json, shutil, subprocess, sys, time
+
+# one round of refinement, skills edit + test to keep or revert
+
+def main(round_no, models, reference_run):
+    log = refine_main(SUMMARY_FILE, reference_run, round_no)
+
+    gate_result = run_gate()
+
+
+# turn round number to path
+def round_dir(round_no):
+    return RESULTS_DIR / "part2" / f"round{round_no}"
+
+
+# the round whose library the new round starts from:
+# the last round whose gate kept its library, or round 0 (skills-v1) if none was kept
+def base_round(round_no):
+    for k in range(round_no - 1, 0, -1):
+        gate_file = round_dir(k) / "gate.json"
+        if gate_file.exists():
+            gate = json.loads(gate_file.read_text(encoding="utf-8"))
+            if gate["decision"] == "keep":
+                return k
+    return 0
