@@ -1,18 +1,20 @@
 ---
-description: Use when the user wants a segmentation node created or loaded from a .seg.nrrd file, segments added, renamed, recolored or listed, or a closed-surface (3D) representation built
+description: Use when the user wants to create or load a segmentation node, add, rename, recolor or list its segments, or build a closed-surface (3D) representation
 category: segment
-sources: 10, 13, 15, 18
+sources: 10, 12, 13, 15, 17, 18
 ---
-A segmentation is a `vtkMRMLSegmentationNode`. Its segments are stored in `segNode.GetSegmentation()`, which is a `vtkSegmentation`. A segment is not a separate scene node.
+All segment methods belong to the segmentation object `s = segNode.GetSegmentation()`. They are not on the segmentation node and not on a volume. `s.GetNthSegment(i)` needs an integer index. To look up a segment by its ID string, use `s.GetSegment(segId)`. Giving an ID string to `GetNthSegment` raises `TypeError`.
 
-- **Load** a segmentation file with `slicer.util.loadSegmentation(path)`, then call `SetName` on the result. `loadVolume` does not work for segmentation files.
-- **Create** one with `slicer.mrmlScene.AddNewNodeByClass('vtkMRMLSegmentationNode', name)`. Call `CreateDefaultDisplayNodes()`. If there is a volume, call `SetReferenceImageGeometryParameterFromVolumeNode(volumeNode)` so segments use its voxel grid.
-- **Add** a segment with `s.AddEmptySegment(segmentId, segmentName, [r, g, b])`. Colors are floats from 0 to 1. It returns the segment ID.
-- **Rename or recolor** with `s.GetSegment(segId).SetName(name)` and `SetColor(r, g, b)`.
-- **List** with `GetNumberOfSegments()`, `GetNthSegmentID(i)` and `GetNthSegment(i).GetName()`. `GetSegmentIdBySegmentName(name)` returns an empty string when no segment has that name.
-- **Closed surface:** `segNode.CreateClosedSurfaceRepresentation()` builds a mesh for every segment. Read one with `segNode.GetClosedSurfaceRepresentation(segId, polyData)`.
+- **Load:** `slicer.util.loadSegmentation(path)`, then call `SetName` on the returned node. `loadVolume` cannot read segmentation files.
+- **Create:** `slicer.mrmlScene.AddNewNodeByClass('vtkMRMLSegmentationNode', name)`, then `CreateDefaultDisplayNodes()`. If a volume is involved, call `segNode.SetReferenceImageGeometryParameterFromVolumeNode(volumeNode)` with the node itself, not its ID.
+- **Add:** `s.AddEmptySegment(segmentId, segmentName, [r, g, b])` returns the new segment ID. Color components are floats between 0 and 1.
+- **Rename or recolor:** `s.GetSegment(segId).SetName(name)` and `s.GetSegment(segId).SetColor(r, g, b)`.
+- **List:** `s.GetNumberOfSegments()`, `s.GetNthSegmentID(i)`, `s.GetNthSegment(i).GetName()`. `s.GetSegmentIdBySegmentName(name)` returns `''` if no segment has that name.
+- **Closed surface:** `segNode.CreateClosedSurfaceRepresentation()` takes no arguments and builds surfaces for all segments. Read one surface with `segNode.GetClosedSurfaceRepresentation(segId, polyData)`. `s.ContainsRepresentation('Closed surface')` takes a single argument. Only segments that contain voxels produce a surface.
 
-These do NOT exist: `segNode.GetSegments()`, `segNode.GetLabelMap()`, `GetNameFromSegmentID`, `GetSegmentName`, `addNewSegment`, `vtkMRMLSegmentNode`, `vtkMRMLLabelVolumeNode`, `slicer.util.addSegmentation`, `slicer.util.createClosedSurfaceRepresentation`, `slicer.modules.coresegmentationmodule`, `slicer.mrmlScene.GetNodesByType`. Don't build the node with `slicer.vtkMRMLSegmentationNode()` and `addNode`.
+These do NOT exist: `segNode.AddEmptySegment`, `segNode.GetSegmentIdBySegmentName`, `segNode.GetNthSegment`, `s.GetSegments()`, `s.GetID()`, `volumeNode.GetSegmentation()`, `segNode.GetReferenceVolumeNode()`, `slicer.modules.segmentations.logic().GetClosedSurfaceRepresentation`, `GetSegmentName`, `vtkMRMLSegmentNode`, `slicer.util.addSegmentation`. Any `from vtk import vtkMRML...` fails.
+
+Load each file only once. If a later script fails, do not call the loader again, because that adds a duplicate node. Fetch the existing node with `slicer.util.getNode('MyVolume')` and continue.
 
 ```python
 import vtk
@@ -22,11 +24,12 @@ seg.CreateDefaultDisplayNodes()
 seg.SetReferenceImageGeometryParameterFromVolumeNode(vol)
 s = seg.GetSegmentation()
 sid = s.AddEmptySegment('MySegment', 'MySegment', [1.0, 0.5, 0.0])
-print(seg.GetName(), [(s.GetNthSegmentID(i), s.GetNthSegment(i).GetName(), s.GetNthSegment(i).GetColor()) for i in range(s.GetNumberOfSegments())])
+print(seg.GetName(), sid, s.GetSegment(sid).GetName(), s.GetSegment(sid).GetColor(), s.GetNumberOfSegments())
 # closed surface (only for segments that contain voxels):
 ok = seg.CreateClosedSurfaceRepresentation()
-pd = vtk.vtkPolyData(); seg.GetClosedSurfaceRepresentation(sid, pd)
+pd = vtk.vtkPolyData()
+seg.GetClosedSurfaceRepresentation(sid, pd)
 print(ok, s.ContainsRepresentation('Closed surface'), pd.GetNumberOfPoints())
 ```
 
-Before replying, read the printed names, colors and segment count and make sure they match what the user asked for. For a surface, the point count must be above zero.
+Before replying, compare the printed node name, segment names, colors and segment count with what the user asked for. When a surface was requested, its point count must be greater than zero.

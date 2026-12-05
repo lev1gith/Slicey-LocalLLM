@@ -1,27 +1,22 @@
 ---
-description: Use for any request that loads a file and then changes how it is displayed, so that a failed display step never loads the file a second time
+description: Use when a request loads a file and then changes how it is displayed, so that rerunning the script after an error never loads the data twice
 category: view
 sources: 27, 28, 32, 33
 ---
-Use two separate scripts. Script 1 loads the file once with the right loader, names the node with `SetName`, and prints its ID. Script 2 fetches the node with `slicer.util.getNode('MyVolume')` and changes the display. If script 2 fails, fix and rerun only script 2. Rerunning the loader adds another copy of the data each time.
+A loader runs every time its script runs, and each run adds another copy of the data. So look up the node by name first, and load only when it is missing. A script written this way is safe to rerun.
 
-- Loaders: `slicer.util.loadVolume(path)`, `slicer.util.loadModel(path)`. These do NOT exist: `slicer.util.loadFile`, `slicer.util.addVolume`, `slicer.io`, `SlicerCore`, `slicer.nrrd`, `slicer.mixins`.
-- A loader's second argument is a properties dict such as `{'name': 'MyVolume'}`, not a plain string. For `slicer.util.loadNodeFromFile` the second argument is the file type, so passing a name there breaks the load.
-- Methods are CamelCase: `SetName`, not `setName`.
+Load, rename and change the display in one script, because variables do not survive between calls. If the script fails, fix the error and rerun the whole guarded script.
+
+- Loaders: `slicer.util.loadVolume(path)` and `slicer.util.loadModel(path)`. These do NOT exist: `slicer.util.loadFile`, `slicer.util.addVolume`, `slicer.io`, `SlicerCore`.
+- An optional second argument is a properties dict such as `{'name': 'MyVolume'}`, never a plain string.
+- Node methods are CamelCase: `SetName`, not `setName`.
 
 ```python
-# script 1
-volumeNode = slicer.util.loadVolume(path)
+found = [n for n in slicer.util.getNodesByClass('vtkMRMLScalarVolumeNode') if n.GetName() == 'MyVolume']
+volumeNode = found[0] if found else slicer.util.loadVolume(path)
 volumeNode.SetName('MyVolume')
-print(volumeNode.GetID(), volumeNode.GetClassName())
-```
-
-```python
-# script 2 (and any retry)
-volumeNode = slicer.util.getNode('MyVolume')
 # ... display changes ...
-vols = slicer.util.getNodesByClass('vtkMRMLScalarVolumeNode')
-print([(n.GetName(), n.GetID()) for n in vols])
+print([(n.GetName(), n.GetID()) for n in slicer.util.getNodesByClass('vtkMRMLScalarVolumeNode')])
 ```
 
-If the listing shows leftover copies from earlier attempts, delete them with `slicer.mrmlScene.RemoveNode(node)`. The user usually expects exactly one node with the requested name, and the views should point at that node.
+For models, use class `vtkMRMLModelNode` and `loadModel`. If the printed list shows duplicates, remove the extras with `slicer.mrmlScene.RemoveNode(node)`. The user normally wants exactly one node with the requested name, and the views should show that node.

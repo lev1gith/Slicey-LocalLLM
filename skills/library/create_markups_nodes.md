@@ -3,7 +3,7 @@ description: Use when the user wants a markup (point list, line, curve, angle, p
 category: measure
 sources: 19, 20, 23
 ---
-Create each markup with `slicer.mrmlScene.AddNewNodeByClass(className, name)`. This one call adds the node to the scene, names it and returns it. Add points with `AddControlPoint([x, y, z])`. Coordinates are RAS, in mm.
+Create each markup once with `slicer.mrmlScene.AddNewNodeByClass(className, name)`. It adds the node to the scene, names it and returns it. Add points with `AddControlPoint([x, y, z])`, in RAS millimeters. If a script fails after the node was created, the node still exists. Find it with `slicer.util.getNodesByClass(className)` and match it by name. Don't run the creating script again.
 
 | Markup | Class name |
 |---|---|
@@ -14,24 +14,28 @@ Create each markup with `slicer.mrmlScene.AddNewNodeByClass(className, name)`. T
 | Plane | `vtkMRMLMarkupsPlaneNode` |
 | ROI box | `vtkMRMLMarkupsROINode` |
 
-These do NOT exist: `slicer.mrkl`, `slicer.ROI`, `slicer.roiMarkup`, `slicer.Point3d`, `slicer.markers`, `slicer.modules.markups.createLineMarkup`, `slicer.util.addNodeToScene`, `slicer.util.CreateROINode`, `slicer.util.createROIMarker`, `vtkMRMLLineMarkupNode`, `node.AddPoint`, `node.SetTitle`. MRML classes are not part of `vtk`, so `from vtk import vtkMRML...` always fails. For a box, use `vtkMRMLMarkupsROINode`. Do not use the old `vtkMRMLROINode` or `vtkMRMLAnnotationROINode`.
+Each measurement exists only on its own class. `GetLineLengthWorld()` is only on a line, `GetCurveLengthWorld()` only on a curve, and `GetAngleDegrees()` only on an angle. A point list has no length.
 
-You don't add control points to an ROI. Set its position with `roi.SetCenter(x, y, z)` and its size with `roi.SetSize(sx, sy, sz)`. The size is the full edge length in mm, not half of it. `roi.GetSize()` takes no argument and returns a tuple. Read the center with `c = [0]*3; roi.GetCenter(c)`.
+An ROI has no control points. Set it with `roi.SetCenter(x, y, z)` and `roi.SetSize(sx, sy, sz)`, where sizes are full edge lengths in mm. `roi.GetSize()` returns a tuple. To read the center, use `c = [0]*3` and then `roi.GetCenter(c)`.
+
+These do NOT exist: `slicer.util.CreateLineMarkup`, `slicer.mrmlMarkupsLineNode`, `slicer.modules.markups.createLineMarkup`, `slicer.util.addNodeToScene`, `slicer.util.CreateROINode`, `vtkMRMLLineMarkupNode`, `node.AddPoint`, `node.CreateControlPoint`, `node.SetTitle`. `from vtk import vtkMRML...` always fails. Don't subclass node classes. For a box, use `vtkMRMLMarkupsROINode`, not `vtkMRMLAnnotationROINode`.
 
 ```python
+pts = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLMarkupsFiducialNode", "MyPoints")
+pts.AddControlPoint([1.0, 2.0, 3.0])
+p = [0]*3
+pts.GetNthControlPointPositionWorld(0, p)
+print(pts.GetID(), pts.GetName(), pts.GetNumberOfControlPoints(), p)
+
 line = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLMarkupsLineNode", "MyLine")
 line.AddControlPoint([1.0, 2.0, 3.0])
 line.AddControlPoint([7.0, 8.0, 9.0])
-p = [0]*3; line.GetNthControlPointPositionWorld(1, p)
-print(line.GetID(), line.GetName(), line.GetNumberOfControlPoints(), p, line.GetLineLengthWorld())
+print(line.GetName(), line.GetNumberOfControlPoints(), line.GetLineLengthWorld())
 
 roi = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLMarkupsROINode", "MyROI")
 roi.SetCenter(1, 2, 3)
 roi.SetSize(12, 16, 24)
-c = [0]*3; roi.GetCenter(c)
-print(roi.GetID(), c, list(roi.GetSize()))
+print(roi.GetID(), list(roi.GetSize()))
 ```
 
-For other measurements, use `curve.GetCurveLengthWorld()` and `angle.GetAngleDegrees()`.
-
-If a script fails after `AddNewNodeByClass` has run, the node is already in the scene. Do not run the whole script again, or you get a duplicate. Find the node with `slicer.util.getNodesByClass(className)`, pick it by name and carry on. Before replying, make sure exactly one node of that class has the name the user asked for, and that the points or values you read back match the request.
+Before replying, confirm that exactly one node of that class has the name the user asked for. Also confirm that the printed points or sizes match what the user asked for.

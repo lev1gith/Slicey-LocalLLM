@@ -1,13 +1,13 @@
 ---
-description: Use when the user wants a label map volume loaded and one or more of its label values converted into segments that keep the label map's geometry
+description: Use when the user wants a label map volume loaded and one or more of its label values turned into segments that keep the label map's geometry
 category: segment
 sources: 17
 ---
-Load a label map with `slicer.util.loadLabelVolume(path)`, which gives a `vtkMRMLLabelMapVolumeNode`. `loadVolume` would give a scalar volume instead. Print the values present with `np.unique` first.
+Load the label map once with `slicer.util.loadLabelVolume(path)`; it returns a `vtkMRMLLabelMapVolumeNode`. Print the values it contains with `np.unique` before choosing one. If a later script fails, fetch the node with `slicer.util.getNode(name)` rather than loading it again.
 
-`slicer.modules.segmentations.logic().ImportLabelmapToSegmentationNode(labelNode, segNode)` makes a segment from every non-zero value. To import a single value, clone the label map, keep only that value in the clone, import the clone, then remove the clone. Set the segmentation's reference geometry from the original label map. Rename the new segment afterwards.
+`slicer.modules.segmentations.logic().ImportLabelmapToSegmentationNode(labelNode, segNode)` creates one segment per non-zero value, named after that value. To import just one value: clone the label map, keep only that value in the clone, import the clone, delete the clone, and rename segment 0. The import already creates the segment, so do not call `AddEmptySegment` afterwards; that leaves an extra empty segment. Pass nodes, not IDs, to `SetReferenceImageGeometryParameterFromVolumeNode`. Do not clear the scene or remove the original label map.
 
-These do NOT exist: `slicer.util.readLabelMapNode`, `slicer.util.LoadNrrd`, `slicer.util.loadNRRD`, `vtk.vtkNRRDReader`, `segNode.AddLabelMapGeometry`, `segment.SetLabelValue`. Don't clear the scene or remove the original label map.
+These do NOT exist: `slicer.util.readLabelMapNode`, `vtk.vtkNRRDReader`, `labelNode.GetLabelMapData()`, `segment.SetLabelValue`, `SegmentStatisticsLogic.computeStatisticsFromLabelMap`.
 
 ```python
 import numpy as np
@@ -28,4 +28,4 @@ m = slicer.util.arrayFromSegmentBinaryLabelmap(seg, s.GetNthSegmentID(0), lab)
 print(ok, s.GetNumberOfSegments(), s.GetNthSegment(0).GetName(), int(m.sum()), int((arr == value).sum()))
 ```
 
-Run it as one script. Variables are lost between calls, so later calls must use `slicer.util.getNode(...)`. Before replying, confirm the segment count and name, and that the segment's voxel count equals the count of that label value.
+Run this as a single script. Before replying, confirm there is exactly one segment, it has the name the user asked for, and its voxel count equals the number of voxels with that label value.

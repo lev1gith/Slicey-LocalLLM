@@ -3,34 +3,34 @@ description: Use when the user wants segment volumes, or intensity statistics (m
 category: measure
 sources: 24, 25
 ---
-Use the logic of the `SegmentStatistics` module. For every segment it gives the voxel count and the volume in mm3 and cm3. If you also pass a scalar volume, it adds the mean, min, max, standard deviation and median of that volume inside each segment. `exportToTable` fills a `vtkMRMLTableNode` with one row per segment.
+Compute statistics only with `import SegmentStatistics` and `SegmentStatistics.SegmentStatisticsLogic()`. Let `exportToTable` fill the table. Don't build the table by hand: `tbl.AddColumn(name)`, `AddRow` and `vtkTable.InsertCell` all fail.
 
-These do NOT exist: `segment.GetVolume()`, `segNode.GetSegments()`, `segNode.GetLabels()`, `slicer.util.createDataTable`, `slicer.util.createBinaryMaskFromSegmentation`, `slicer.VolumeManager`, `slicer.misc`. `pandas` is not installed. When the user asks for a table, they mean a table node in the scene, not a text file.
+Work in two scripts. Script 1 runs once: load files with `slicer.util.loadVolume(path)` or `slicer.util.loadSegmentation(path)`, rename them with `SetName`, and print the segment names. Script 2 is safe to rerun: get the nodes with `getNode`, remove any old table with the same name, and compute. If script 2 fails, fix it and rerun only script 2. Never load the files again.
 
-Step 1: load each file once with `slicer.util.loadVolume(path)` or `slicer.util.loadSegmentation(path)`, give the nodes names with `SetName`, and print the segment names. Step 2: compute the statistics in a separate script.
+Statistics keys are tuples `(segmentId, "PluginName.measure")`. A plain string key raises KeyError. If the user only wants segment volumes, no scalar volume is needed, so don't load or invent one.
 
 ```python
 import SegmentStatistics
 seg = slicer.util.getNode("MySegmentation")
 vol = slicer.util.getNode("MyVolume")   # only for intensity statistics
+for old in slicer.util.getNodesByClass("vtkMRMLTableNode"):
+    if old.GetName() == "MyTable":
+        slicer.mrmlScene.RemoveNode(old)
 tbl = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLTableNode", "MyTable")
 logic = SegmentStatistics.SegmentStatisticsLogic()
 pn = logic.getParameterNode()
 pn.SetParameter("Segmentation", seg.GetID())
-pn.SetParameter("ScalarVolume", vol.GetID())   # skip this line for volume only
+pn.SetParameter("ScalarVolume", vol.GetID())   # skip for volume only
 pn.SetParameter("visibleSegmentsOnly", "False")
 logic.computeStatistics()
 logic.exportToTable(tbl)
 st = logic.getStatistics()
-for k in st:
-    if isinstance(k, tuple) and ("volume" in k[1] or "mean" in k[1]):
-        print(k, st[k])
-print(tbl.GetName(), tbl.GetNumberOfRows(),
-      [tbl.GetColumnName(i) for i in range(tbl.GetNumberOfColumns())])
+segId = seg.GetSegmentation().GetSegmentIdBySegmentName("MySegment")
+print(segId, st[(segId, "LabelmapSegmentStatisticsPlugin.volume_mm3")])
+print(st.get((segId, "ScalarVolumeSegmentStatisticsPlugin.mean")))
+print(tbl.GetName(), tbl.GetNumberOfRows(), [tbl.GetColumnName(i) for i in range(tbl.GetNumberOfColumns())])
 ```
 
-Each statistics key is a tuple `(segmentId, "PluginName.measure")`, such as `"LabelmapSegmentStatisticsPlugin.volume_mm3"` or `"ScalarVolumeSegmentStatisticsPlugin.mean"`.
+These do NOT exist: `slicer.modules.SegmentStatisticsLogic`, `slicer.modules.segmentstatistics.logic().getParameterNode()`, `slicer.modules.segmentations.logic().getParameterNode()`, `from Slicer...`, `logic.getSegmentIdByName`, `segment.GetVolume()`, `segNode.GetSegments()`, `segNode.GetSegmentIdBySegmentName`. `GetSegmentIdBySegmentName` is on `segNode.GetSegmentation()`. `s.GetNthSegment(i)` takes an index, not an ID; use `s.GetSegment(segId)` for an ID. `pandas` is not installed.
 
-To double-check a value by hand, get `m = slicer.util.arrayFromSegmentBinaryLabelmap(seg, segmentId, vol)` and `a = slicer.util.arrayFromVolume(vol)`. The mean intensity is `a[m > 0].mean()`. The volume in mm3 is `m.sum()` times the product of `vol.GetSpacing()`.
-
-Before replying, make sure the table node has the name the user asked for and at least one row. Give the user the numbers from the printed output.
+Before replying, confirm that exactly one table has the requested name and that it has at least one row. Confirm that each file was loaded only once. Report the printed numbers to the user.

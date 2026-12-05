@@ -1,20 +1,20 @@
 ---
-description: Use for any loading request, so the scene ends up with exactly the nodes the user asked for and the reply reports what really happened
+description: Use for any request that loads data, so the scene holds exactly the requested nodes and the reply describes what actually happened
 category: load
 sources: 01, 03, 05, 06
 ---
-When the user asks to load one thing, they usually expect exactly one new data node and nothing else.
+Run the loader one time and print the new node's name and class. Once the printout shows what the user wanted, stop calling tools and answer.
 
-- **Load inside Slicer, not with file tools.** `read_text_file` and `write_text_file` never add anything to the scene. Don't read binary files (volumes, DICOM, STL) as text. Never overwrite the input file and don't create placeholder files. Input folders may be read-only.
-- **Load each file only once.** If a script loaded the file and then failed on a later line, the node already exists. Don't rerun the whole script. Find the node and continue.
-- **Don't clear the scene** unless the user asks. `slicer.mrmlScene.Clear()` deletes the user's data.
-- **Verify before replying.** List the data nodes and confirm their names, classes and count. Report only what this listing shows.
+- **Don't use file tools to load data.** Don't open input files with `read_text_file` or `open()`, and don't write `.txt` or `.json` files. Text files add nothing to the scene, and input folders are read-only.
+- **Each loader run adds another copy**, named like `MyVolume_2`. If a script loaded the file but then failed on a later line, or finished without printing anything, don't load again. Run only a listing script like the one below.
+- **Don't clear the scene** unless the user asks for it.
+- **Report only what the listing shows.** The user usually expects exactly one node per loaded file.
 
 ```python
-nodes = slicer.util.getNodesByClass('vtkMRMLModelNode')
+nodes = slicer.util.getNodesByClass('vtkMRMLVolumeNode')
 print([(n.GetName(), n.GetID()) for n in nodes])
 # remove an accidental duplicate:
 # slicer.mrmlScene.RemoveNode(duplicateNode)
 ```
 
-For volumes, list `vtkMRMLVolumeNode`. For markups, list `vtkMRMLMarkupsNode`. Every scene has some built-in models, such as the slice-plane models, so compare names rather than the total count.
+For models, list `vtkMRMLModelNode`. Every scene already contains the slice-plane models, so look at the names. For markups, list `vtkMRMLMarkupsNode`.

@@ -1,29 +1,30 @@
 ---
-description: Use when the user wants a loaded volume shown in one or more slice views (Red, Yellow, Green), or wants a slice view's orientation changed
+description: Use when the user wants a volume shown in one or more slice views (Red, Yellow, Green) or wants a slice view's orientation changed
 category: view
 sources: 27, 28
 ---
-Get each slice view's widget from the layout manager with `lm.sliceWidget(name)`. The view names are `'Red'`, `'Yellow'` and `'Green'`, and `lm.sliceViewNames()` lists them. Each widget gives you two nodes:
+Use one script. Get the volume with a guarded load once, then loop over the views. Get each view with `lm = slicer.app.layoutManager()` and `w = lm.sliceWidget(name)`, where `name` is `'Red'`, `'Yellow'` or `'Green'`.
 
-- The **slice composite node** (`sliceLogic().GetSliceCompositeNode()`) picks the volume. Call `SetBackgroundVolumeID(volumeNode.GetID())` on it.
-- The **slice node** (`mrmlSliceNode()`) holds the orientation. Call `SetOrientation(name)` on it with a capitalized string such as `'Axial'`, `'Sagittal'` or `'Coronal'`, matching the user's word.
+- The volume shown is set on the slice composite node: `w.sliceLogic().GetSliceCompositeNode().SetBackgroundVolumeID(volumeNode.GetID())`.
+- The orientation is set on the slice node: `w.mrmlSliceNode().SetOrientation('Axial')`, `'Sagittal'` or `'Coronal'`, using the word the user chose.
+- Finish each view with `w.sliceLogic().FitSliceToAll()`.
 
-Then call `sliceLogic().FitSliceToAll()` so the whole volume fits in the view.
-
-These do NOT exist: `slicer.util.getSliceWidget`, `slicer.util.getSliceViewByName`, `slicer.util.setBackgroundVolume`, `slicer.util.setMainSlice`, `slicer.util.createSliceViewNode`, `slicer.activeSliceViewer`, `slicer.app.activeSliceViews()`, `lm.sliceWidgets()`, `lm.sliceViews()`, `lm.sliceNodes()`, `widget.setBackgroundVolume`, `setSliceOrientation`, `slicer.mrml.Scene`. The three views already exist, so never create new slice view nodes.
+These do NOT exist: `volumeNode.sliceLogic()`, `lm.sliceLogic()`, `from slicer import layoutManager`, `slicer.util.getSliceWidget`, `slicer.util.setBackgroundVolume`, `lm.sliceWidgets()`, `widget.setBackgroundVolume`, `setSliceOrientation`. The three slice views always exist, so never create slice view nodes.
 
 ```python
-volumeNode = slicer.util.getNode('MyVolume')
+found = [n for n in slicer.util.getNodesByClass('vtkMRMLScalarVolumeNode') if n.GetName() == 'MyVolume']
+volumeNode = found[0] if found else slicer.util.loadVolume(path)
+volumeNode.SetName('MyVolume')
 lm = slicer.app.layoutManager()
 res = {}
-for name in ['Red', 'Yellow', 'Green']:   # or only the views the user named
+for name in ['Red', 'Yellow', 'Green']:   # only the views the user named
     w = lm.sliceWidget(name)
     comp = w.sliceLogic().GetSliceCompositeNode()
     comp.SetBackgroundVolumeID(volumeNode.GetID())
-    # w.mrmlSliceNode().SetOrientation('Coronal')   # only if an orientation was requested
+    # w.mrmlSliceNode().SetOrientation('Coronal')   # only if requested
     w.sliceLogic().FitSliceToAll()
     res[name] = (comp.GetBackgroundVolumeID(), w.mrmlSliceNode().GetOrientation())
-print(volumeNode.GetID(), res)
+print(volumeNode.GetID(), res, [n.GetName() for n in slicer.util.getNodesByClass('vtkMRMLScalarVolumeNode')])
 ```
 
-Change only the views the user mentioned. Before replying, confirm from the printout that each changed view has the volume's ID as background and the requested orientation.
+Touch only the views the user mentioned. Before replying, read the printout: each changed view should have the volume's ID as background and the requested orientation, and there should be exactly one volume with the requested name.

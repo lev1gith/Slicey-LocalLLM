@@ -1,13 +1,13 @@
 ---
-description: Use when the user wants a DICOM folder imported and one series, picked by its series description, loaded as a volume
+description: Use when the user wants a DICOM folder imported and one series, chosen by its series description, loaded as a volume
 category: load
 sources: 03
 ---
-Loading DICOM takes two steps. First import the folder into Slicer's DICOM database. Then load only the wanted series by its Series Instance UID. Use the `DICOMUtils` helpers from `DICOMLib` together with `slicer.dicomDatabase`.
+Import the folder into Slicer's DICOM database. Then find the series whose description matches, load only that series by its UID with `DICOMUtils`, and rename the loaded node.
 
-These do NOT exist: `slicer.dicom`, `slicer.io`, `slicer.util.importDicomSeries`, `slicer.util.importDICOMSeries`, `slicer.util.getDICOMSeries`, `slicer.util.loadVolumeFromDICOMSeries`. Don't read `.dcm` files as text, and don't parse tags yourself.
+`slicer.dicomDatabase` is an attribute, not a module: write `db = slicer.dicomDatabase`. `import slicer.dicomDatabase` and `import DICOMUtils` both fail. Use `from DICOMLib import DICOMUtils`, and repeat it in every script.
 
-Put `from DICOMLib import DICOMUtils` in every script that needs it. Imports from earlier calls are not kept.
+These do NOT exist: `slicer.dicom`, `slicer.io`, `slicer.util.importDicomSeries`, `slicer.util.loadVolumeFromDICOMSeries`, `db.importDicom`. Don't read `.dcm` files as text. Don't make a new volume node just to carry the name; call `SetName` on the node that was loaded.
 
 ```python
 from DICOMLib import DICOMUtils
@@ -19,14 +19,14 @@ for pat in db.patients():
         for se in db.seriesForStudy(st):
             desc = db.descriptionForSeries(se)
             print(se, desc, len(db.filesForSeries(se)))
-            if desc == "MySeries":
+            if desc == 'MySeries':
                 wanted = se
 ids = DICOMUtils.loadSeriesByUID([wanted]) if wanted else []
 vols = [slicer.mrmlScene.GetNodeByID(i) for i in ids]
 vols = [v for v in vols if v.IsA('vtkMRMLVolumeNode')]
 for v in vols:
-    v.SetName("MyVolume")
-print(ids, [(v.GetName(), v.GetClassName()) for v in vols])
+    v.SetName('MyVolume')
+print(ids, [(n.GetName(), n.GetClassName()) for n in slicer.util.getNodesByClass('vtkMRMLVolumeNode')])
 ```
 
-If `wanted` is `None`, read the printed descriptions and pick the one that matches the user's request. Never load every series in the database.
+If `wanted` stays `None`, read the printed descriptions and choose the one that fits the user's request. Never load every series. Reply once the listing shows exactly one volume with the requested name.

@@ -1,13 +1,24 @@
 ---
-description: Use when the user wants one or more segments of a segmentation exported as a closed-surface STL or OBJ file
+description: Use when the user wants one or more segments of a segmentation exported as closed-surface STL or OBJ files
 category: export
 sources: 38
 ---
-Segments are stored in `segNode.GetSegmentation()`. List them with `GetNumberOfSegments()`, `GetNthSegment(i).GetName()` and `GetNthSegmentID(i)`. Get an ID from a name with `GetSegmentIdBySegmentName(name)`. Create surfaces with `segNode.CreateClosedSurfaceRepresentation()`. Export with `slicer.vtkSlicerSegmentationsModuleLogic.ExportSegmentsClosedSurfaceRepresentationToFiles(folder, segNode, segmentIds, "STL", True, 1.0, False)`. After the format come: LPS coordinates (True) or RAS (False), size scale, and merge into one file.
+Export segment surfaces with `slicer.vtkSlicerSegmentationsModuleLogic.ExportSegmentsClosedSurfaceRepresentationToFiles(folder, segNode, ids, "STL", True, 1.0, False)`.
 
-These do NOT exist: `segNode.GetSegments()`, `getNumberLabels`, `labelName`, `slicer.mrmlClosedSurfaceRepresentation`, `slicer.util.exportSegmentationSurface`, `slicer.util.createDefaultSurfaceRepresentation`, `slicer.modules.stl`.
+Arguments, in order:
+- `folder`: a destination **folder**, not a file path.
+- `segNode`: the segmentation node.
+- `ids`: a `vtk.vtkStringArray` of segment ID strings. Not a Python list, numpy array or index.
+- format: `"STL"` or `"OBJ"`.
+- `True` for LPS coordinates, `False` for RAS.
+- scale factor.
+- `True` to merge all segments into one file.
 
-The export names each file `<segmentationNodeName>_<segmentName>.stl` inside the folder. If the user wants another file name, rename it with `os.replace`. If the file is not where you expect, print `os.listdir(folder)`.
+Find segment IDs on the segmentation object: `s = segNode.GetSegmentation()`, then `s.GetSegmentIdBySegmentName(name)`. `segNode` has no `GetSegmentIdBySegmentName`, and `s` has no `GetName`.
+
+The export writes `<segmentationNodeName>_<segmentName>.stl` into the folder. If the user wants a different file name, rename it with `os.replace`.
+
+These do NOT exist: `segNode.GetSegments()`, `slicer.util.exportSegmentationSurface`, `slicer.modules.stl`. Do not write the STL yourself with `vtkSTLWriter` or `write_text_file`.
 
 ```python
 import os, vtk
@@ -16,13 +27,17 @@ s = segNode.GetSegmentation()
 print([s.GetNthSegment(i).GetName() for i in range(s.GetNumberOfSegments())])
 segNode.CreateClosedSurfaceRepresentation()
 segId = s.GetSegmentIdBySegmentName("MySegment")
-ids = vtk.vtkStringArray(); ids.InsertNextValue(segId)
+ids = vtk.vtkStringArray()
+ids.InsertNextValue(segId)
 ok = slicer.vtkSlicerSegmentationsModuleLogic.ExportSegmentsClosedSurfaceRepresentationToFiles(
     folder, segNode, ids, "STL", True, 1.0, False)
 written = os.path.join(folder, segNode.GetName() + "_" + s.GetSegment(segId).GetName() + ".stl")
+print(ok, os.listdir(folder))
 os.replace(written, outPath)
-r = vtk.vtkSTLReader(); r.SetFileName(outPath); r.Update()
-print(ok, r.GetOutput().GetNumberOfCells())
+r = vtk.vtkSTLReader()
+r.SetFileName(outPath)
+r.Update()
+print(os.path.exists(outPath), r.GetOutput().GetNumberOfCells())
 ```
 
-An empty `segId` means the segment name is wrong. Pick the exact name from the printed list. Tell the user it worked only if the file exists and the reader finds more than zero cells.
+If `segId` is empty, the segment name is wrong. Copy the exact name from the printed list. Report success only if the file exists at the requested path and the reader finds more than zero cells.
