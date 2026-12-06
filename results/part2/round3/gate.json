@@ -1,0 +1,43 @@
+{
+  "decision": "revert",
+  "reason": "regressions: nvidia/nemotron-3-nano-4b 31",
+  "old_total": 29,
+  "new_total": 27,
+  "regressions": {
+    "nvidia/nemotron-3-nano-4b": [
+      "31"
+    ]
+  },
+  "per_model": {
+    "llama-3.2-3b-instruct": [
+      1,
+      0
+    ],
+    "mistralai/ministral-3-3b": [
+      9,
+      9
+    ],
+    "nvidia/nemotron-3-nano-4b": [
+      10,
+      6
+    ],
+    "qwen3-5-4b": [
+      9,
+      12
+    ]
+  },
+  "old_runs": {
+    "llama-3.2-3b-instruct": "llama-3.2-3b-instruct_2026-12-04T21-33-25",
+    "mistralai/ministral-3-3b": "mistralai_ministral-3-3b_2026-12-04T20-54-12",
+    "nvidia/nemotron-3-nano-4b": "nvidia_nemotron-3-nano-4b_2026-12-04T20-12-23",
+    "qwen3-5-4b": "qwen3-5-4b_2026-12-04T19-30-42"
+  },
+  "new_runs": {
+    "llama-3.2-3b-instruct": "llama-3.2-3b-instruct_2026-12-06T13-03-07",
+    "mistralai/ministral-3-3b": "mistralai_ministral-3-3b_2026-12-06T12-23-01",
+    "nvidia/nemotron-3-nano-4b": "nvidia_nemotron-3-nano-4b_2026-12-06T11-30-55",
+    "qwen3-5-4b": "qwen3-5-4b_2026-12-06T10-53-40"
+  },
+  "round": 3,
+  "timestamp": "2026-12-06T13:53:09"
+}
