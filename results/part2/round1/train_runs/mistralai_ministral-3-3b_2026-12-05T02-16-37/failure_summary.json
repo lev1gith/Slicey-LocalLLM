@@ -1,0 +1,445 @@
+{
+  "run_id": "mistralai_ministral-3-3b_2026-12-05T02-16-37",
+  "model": "mistralai/ministral-3-3b",
+  "passed": [
+    "01",
+    "05",
+    "06",
+    "10",
+    "19",
+    "20",
+    "23",
+    "27",
+    "28",
+    "32",
+    "33",
+    "34",
+    "39"
+  ],
+  "failing": [
+    {
+      "task_id": "03",
+      "category": "load",
+      "attempts": 3,
+      "passes": 2,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 145.05,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task03_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 73.18,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task03_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode named 'Synthetic DICOM CT', found 2"
+          ],
+          "wall_s": 151.01,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task03_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "12",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no segment named 'Air' in 'Two Range Segmentation'",
+            "no segment named 'Dense Tissue' in 'Two Range Segmentation'"
+          ],
+          "wall_s": 151.47,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task12_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 4",
+            "expected 1 vtkMRMLSegmentationNode named 'Two Range Segmentation', found 4"
+          ],
+          "wall_s": 151.39,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task12_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 2",
+            "expected 1 vtkMRMLSegmentationNode named 'Two Range Segmentation', found 2"
+          ],
+          "wall_s": 59.26,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task12_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "13",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 2"
+          ],
+          "wall_s": 151.66,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task13_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 3"
+          ],
+          "wall_s": 151.71,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task13_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 3"
+          ],
+          "wall_s": 150.64,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task13_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "15",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 2"
+          ],
+          "wall_s": 151.04,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task15_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 2"
+          ],
+          "wall_s": 151.2,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task15_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 2"
+          ],
+          "wall_s": 151.03,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task15_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "17",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLLabelMapVolumeNode loaded from labelmap.nrrd, found 4",
+            "expected 1 vtkMRMLSegmentationNode named 'Labelmap Segmentation', found 4"
+          ],
+          "wall_s": 151.11,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task17_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLLabelMapVolumeNode loaded from labelmap.nrrd, found 3",
+            "expected 1 vtkMRMLSegmentationNode named 'Labelmap Segmentation', found 3"
+          ],
+          "wall_s": 150.99,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task17_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLLabelMapVolumeNode loaded from labelmap.nrrd, found 3",
+            "expected 1 vtkMRMLSegmentationNode named 'Labelmap Segmentation', found 3"
+          ],
+          "wall_s": 151.14,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task17_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "18",
+      "category": "segment",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 5"
+          ],
+          "wall_s": 151.0,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task18_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 5"
+          ],
+          "wall_s": 150.79,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task18_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 4"
+          ],
+          "wall_s": 151.04,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task18_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "24",
+      "category": "measure",
+      "attempts": 3,
+      "passes": 2,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 102.63,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task24_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "table has no TumorMask volume (1566.0 mm3 / 1.5660 cm3)",
+            "table has no mean intensity (478.6)"
+          ],
+          "wall_s": 151.02,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task24_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [],
+          "wall_s": 65.37,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task24_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "25",
+      "category": "measure",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 3",
+            "expected 1 vtkMRMLTableNode named 'Tumor Volume', found 0"
+          ],
+          "wall_s": 151.14,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task25_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 2",
+            "expected 1 vtkMRMLTableNode named 'Tumor Volume', found 0"
+          ],
+          "wall_s": 150.95,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task25_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLSegmentationNode loaded from islands.seg.nrrd, found 3",
+            "expected 1 vtkMRMLTableNode named 'Tumor Volume', found 0"
+          ],
+          "wall_s": 150.85,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task25_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "36",
+      "category": "export",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 5"
+          ],
+          "wall_s": 110.71,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task36_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 4"
+          ],
+          "wall_s": 69.29,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task36_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 5"
+          ],
+          "wall_s": 95.02,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task36_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "38",
+      "category": "export",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "no file at outputs/tumor_mask.stl"
+          ],
+          "wall_s": 151.13,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task38_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [
+            "no file at outputs/tumor_mask.stl"
+          ],
+          "wall_s": 42.06,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task38_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "finished",
+          "passed_at_timeout": null,
+          "failures": [
+            "no file at outputs/tumor_mask.stl"
+          ],
+          "wall_s": 80.46,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task38_rep3_chat.md"
+        }
+      ]
+    },
+    {
+      "task_id": "40",
+      "category": "export",
+      "attempts": 3,
+      "passes": 0,
+      "attempts_detail": [
+        {
+          "repeat": 1,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 5",
+            "no file at outputs/red_slice.png"
+          ],
+          "wall_s": 151.41,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task40_rep1_chat.md"
+        },
+        {
+          "repeat": 2,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 6",
+            "no file at outputs/red_slice.png"
+          ],
+          "wall_s": 150.63,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task40_rep2_chat.md"
+        },
+        {
+          "repeat": 3,
+          "outcome": "timeout",
+          "passed_at_timeout": false,
+          "failures": [
+            "expected 1 vtkMRMLScalarVolumeNode loaded from benchmark_ct.nrrd, found 6",
+            "no file at outputs/red_slice.png"
+          ],
+          "wall_s": 150.94,
+          "chat_log": "/Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-05T02-16-37/outputs/task40_rep3_chat.md"
+        }
+      ]
+    }
+  ],
+  "infra": []
+}
