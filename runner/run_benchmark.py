@@ -48,6 +48,7 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
                 f"os.environ['SLICER_BENCH_MODEL'] = {model!r}\n"
                 f"os.environ['SLICER_BENCH_SCENE_FILE'] = {str(scene_file)!r}\n"
                 f"os.environ['SLICER_BENCH_SKILLS'] = {skills!r}\n"
+                "os.environ['CLAUDE_CODE_ATTRIBUTION_HEADER'] = '0'\n"
                 f"__execResult = runpy.run_path({str(Worker)!r}, run_name='__main__')['RESULT']\n"
             )
             start = time.perf_counter()
