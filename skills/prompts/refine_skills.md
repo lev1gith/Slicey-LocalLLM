@@ -30,6 +30,11 @@ Below is evidence from one task category, **{CATEGORY}**. The small models **had
    - real Slicer API names, spelled exactly. Only use calls you're sure exist in current 3D Slicer, or that the reference chats used successfully;
    - say what *not* to do when the evidence shows a common wrong guess, e.g. "there is no `slicer.util.loadImage`";
    - where it helps, show how to check the result (return value, node class, node count) before replying.
+5. **Choose what the skill teaches:**
+   - **The mechanism, not the one case.** If the evidence shows one use of a general mechanism (one Segment Editor effect, one view layout, one file format), write the skill for the mechanism: how to use any of them, with this case as the example and a way to find the others.
+   - **Built-in first.** If Slicer has a module, logic class or Segment Editor effect for the job, teach that rather than a hand-written numpy or VTK version. Use numpy only when the reference model did, or when nothing built-in exists.
+   - **Follow the reference.** When the reference model passed using a different tool than the one the small models tried, the skill teaches the reference's tool.
+   - **Name the variants.** If the same step behaves differently by file extension, option or node type (e.g. a bundle file vs. a scene file whose data is saved separately), say which variant the code is for and what the others need. Don't claim the code covers cases the evidence doesn't show.
 
 ## Rules: skills must be general
 
