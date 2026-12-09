@@ -34,6 +34,10 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
     scenes_dir.mkdir(exist_ok=True)
     print(f"Run {run_id} -> {run_dir}", flush=True)
 
+    # load skills before the first run at each iteration, so loading them doesn't affect the
+    # task completion time
+    send_warmup_prompt(model, skills)
+
     for repeat in range(1, repeats + 1):
         for task in tasks:
             print(f"{task['id']}: {task['prompt']}")
@@ -42,15 +46,7 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
             # Slicer's /slicer/exec returns the value of __execResult as JSON
             # (printed output is not returned), so pass the worker's RESULT there
             scene_file = scenes_dir / f"task{task['id']}_rep{repeat}_outp.mrb"
-            code = (
-                "import os, runpy\n"
-                f"os.environ['SLICER_BENCH_TASK_JSON'] = {json.dumps(task)!r}\n"
-                f"os.environ['SLICER_BENCH_MODEL'] = {model!r}\n"
-                f"os.environ['SLICER_BENCH_SCENE_FILE'] = {str(scene_file)!r}\n"
-                f"os.environ['SLICER_BENCH_SKILLS'] = {skills!r}\n"
-                "os.environ['CLAUDE_CODE_ATTRIBUTION_HEADER'] = '0'\n"
-                f"__execResult = runpy.run_path({str(Worker)!r}, run_name='__main__')['RESULT']\n"
-            )
+            code = build_code(task, model, str(scene_file), skills)
             start = time.perf_counter()
             try:
                 response = requests.post(
@@ -88,6 +84,36 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
 
             print(f"  -> {record['outcome']}: {record.get('reason', '')} ({wall_s}s)", flush=True)
             append_record(run_dir, record)
+
+
+# code that Slicer runs for one task: the worker reads the task from env variables
+# and returns its RESULT through __execResult
+def build_code(task, model, scene_file, skills):
+    return (
+        "import os, runpy\n"
+        f"os.environ['SLICER_BENCH_TASK_JSON'] = {json.dumps(task)!r}\n"
+        f"os.environ['SLICER_BENCH_MODEL'] = {model!r}\n"
+        f"os.environ['SLICER_BENCH_SCENE_FILE'] = {scene_file!r}\n"
+        f"os.environ['SLICER_BENCH_SKILLS'] = {skills!r}\n"
+        # no attribution header, so every task starts with the same prompt and hits LM Studio's cache
+        "os.environ['CLAUDE_CODE_ATTRIBUTION_HEADER'] = '0'\n"
+        f"__execResult = runpy.run_path({str(Worker)!r}, run_name='__main__')['RESULT']\n"
+    )
+
+
+# the first request after the model loads has an empty prompt cache, so LM Studio
+# processes the whole system prompt (~40-90 s); one untimed request before the tasks fills it
+def send_warmup_prompt(model, skills):
+    task = {"id": "warmup", "prompt": "Reply with only OK. Do not call any tools."}
+    code = build_code(task, model, "", skills)  # empty scene file: nothing is saved
+    start = time.perf_counter()
+    try:
+        response = requests.post("http://localhost:2016/slicer/exec", data=code, timeout=300)
+        response.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        print(f"warmup failed, continuing without it: {e}", flush=True)
+        return
+    print(f"warmup: {time.perf_counter() - start:.1f} s", flush=True)
 
 
 def append_record(run_dir, record):
