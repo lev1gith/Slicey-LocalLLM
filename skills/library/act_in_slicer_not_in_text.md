@@ -7,7 +7,7 @@ The user wants the result in the Slicer they have open, not a set of instruction
 
 - A text file is not scene data. Writing a markup, table or measurement with `write_text_file` does not put it in Slicer. Create nodes with Python running inside Slicer.
 - Never make up full paths. Call `list_shared_folders` to see the available folders, and use the path exactly as the user gave it.
-- If you get the same error twice, stop retrying the same code. Print a filtered list of real names once, for example `print([a for a in dir(slicer) if 'Markups' in a])`, and choose from it. The full `dir(slicer)` is too long to be useful.
+- If you get the same error twice, stop retrying the same code and look the name up (see discover_slicer_api).
 - End with a short script that prints the name, class and main values of the nodes you made. Write your reply from that output only.
 
 ```python
