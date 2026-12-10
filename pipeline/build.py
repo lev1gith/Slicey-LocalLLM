@@ -321,8 +321,19 @@ def build_evidence(tasks, prompts, reference, reference_dir):
 
         for model, attempt in tasks[task_id]:
             failures = attempt["failures"]
-            first = failures[0] if failures else "no check failure recorded"
-            header = f"### {model}: {attempt['outcome']}, first failure: {first}"
+            seconds = f"({attempt['wall_s']:.0f} s)" if attempt.get("wall_s") is not None else ""
+            passed = attempt.get("passed")
+
+            if passed is None: # older summaries, a finished attempt without failures passed
+                passed = attempt["outcome"] == "finished" and not failures
+
+            if passed:
+                header = f"### {model}: PASSED {seconds}"
+            elif attempt["outcome"] == "timeout" and attempt.get("passed_at_timeout"):
+                header = f"### {model}: FAILED, timeout {seconds}, the scene was already correct when time ran out"
+            else:
+                first = failures[0] if failures else "no check failure recorded"
+                header = f"### {model}: FAILED, {attempt['outcome']} {seconds}, first failure: {first}"
             log = attempt.get("chat_log")
             if log and Path(log).exists():
                 chat = trim_chat(Path(log).read_text(encoding="utf-8", errors="replace"))
