@@ -390,3 +390,9 @@ results/part2/
 ```
 
 If a round is kept, the next round refines from its `train_runs` and is gated against its `validation_runs`. If it's rejected, the library goes back to the previous tag, and the next round starts again from the last kept round's folders.
+
+#### Round 1 rerun
+
+After round 3, two measurement problems were fixed: Claude Code's attribution header made LM Studio reprocess the whole system prompt the first time each kind of task prompt appeared (50–90 s of the 150 s limit), and the first task of each run paid the same cost on a cold cache (now a warm-up request). A hand-written skill, `discover_slicer_api`, was also added.
+
+Round 4 is the first round under the new setup, so round 1's runs were redone with library v2 + `discover_slicer_api`. The new runs are in `round1/train_runs/` and `round1/validation_runs/`; the originals are in `round1/*_old_settings/`. `round1/build/` and `round1/gate.json` are from the original round 1, so the totals in `gate.json` refer to the old runs. Round 4's gate scores the new runs itself(it uses run_gate to score the runs from the folders not gate.json)
