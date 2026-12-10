@@ -3,6 +3,7 @@ from gate import run_gate
 from failure_summary import main as summarize, load_records, load_splits, SUMMARY_FILE, RESULTS_DIR
 from build import ROOT
 import json, shutil, subprocess, sys, time
+from metrics import split_infra
 
 REPEATS = 3   # attempts per task in every val and train run
 # the models Step 2 refines for, as named in Slicey (and in results.jsonl)
@@ -104,13 +105,14 @@ def find_runs(folder, models):
     return runs
 
 
-# True if the run has every task of the split REPEATS times; a crashed or stopped run doesn't
-# (infra errors are records too, so they count as attempts)
+# True if the run has every task of the split REPEATS times without infra errors;
+# a crashed run, or one with worker/request/code errors, isn't complete
 def is_complete(run_dir, split):
     if not (run_dir / "results.jsonl").is_file():
         return False
     expected = len(load_splits()[split]) * REPEATS
-    return len(load_records(run_dir)) >= expected
+    counted, _ = split_infra(load_records(run_dir))
+    return len(counted) >= expected
 
 
 # run the benchmark for one model on one split with the current library,
