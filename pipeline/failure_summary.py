@@ -59,6 +59,7 @@ def task_entry(task_id, recs, category, run_dir):
         attempts.append({
             "repeat": r.get("repeat"),
             "outcome": r["outcome"],
+            "passed": r.get("passed"),
             "passed_at_timeout": r.get("passed_at_timeout"),
             "failures": r.get("failures") or r.get("failures_at_timeout") or [],
             "wall_s": r.get("wall_s"),
