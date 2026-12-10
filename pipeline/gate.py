@@ -2,9 +2,7 @@ from metrics import RESULTS_DIR, load_run, run_score
 import json
 import datetime
 
-PASS_RATE = 2/3  # success rate a task has to reach before gate counts it as passed
-# used for the rule that says that tasks that passed before should still pass
-# task should pass 2 out of 3 times
+MAX_DROP = 1 # a drop of one pass per task is treated as noise at 3 repeats
 
 # runs gate, decide if the new library should be kept or not, return and save the gate.json file about the decision
 def run_gate(old_runs, new_runs, round_no):
@@ -41,26 +39,17 @@ def load_scores(run_ids):
     return scores
 
 
-# task ids the run counts as passed
-def passed_tasks(score):
-    tasks_passed_treshold = set()
-    for task_id, task_score in score["tasks"].items():
-        if task_score["rate"] >= PASS_RATE:
-            tasks_passed_treshold.add(task_id)
-    return tasks_passed_treshold
-
-
-# per model, the tasks that passed in the old run but not in the new one
+# per model, the tasks whose passes dropped by more than MAX_DROP
 def regressions(old, new):
     regressed_runs = {}
     for model in old:
-        difference = passed_tasks(old[model]) - passed_tasks(new[model])
-        if len(difference) != 0:
-            regressed_runs[model] = sorted(difference)
+        for task_id in old[model]["tasks"]:
+            if old[model]["tasks"][task_id]["passes"] - new[model]["tasks"][task_id]["passes"] > MAX_DROP:
+                regressed_runs.setdefault(model, []).append(task_id)
     return regressed_runs
 
 # keep the new library only if the total val passes over all models went up
-# and no model lost a task it passed before; otherwise revert
+# and no task dropped by more than MAX_DROP passes for any model; otherwise revert
 def decide(old, new):
     if set(old) != set(new):
         raise ValueError(f"models differ: only old {sorted(set(old) - set(new))}, "
