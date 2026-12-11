@@ -18,7 +18,8 @@ def stem(word):
 
 # builds the text a skill is matched on, from its name, description, and body
 def skill_text(skill):
-    pass
+    name = skill["name"].replace("_", " ")
+    return "\n".join([name] + [skill["description"]] * 3 + [skill["body"]])  # add description 3 times so bm25 focuses on it more than the body
 
 
 # returns {skill_name: score} for one task prompt
