@@ -52,4 +52,21 @@ def bm25_scores(skills, prompt):
 
 # returns the chosen skills as a dict in library order
 def select_skills(skills, prompt, budget_chars):
-    pass
+    if budget_chars is None:
+        return skills
+    chosen_skills = [name for name, s in skills.items() if s.get("always") == "true"]
+    used = sum(skill_chars(skills[name]) for name in chosen_skills)
+    scores = bm25_scores(skills, prompt)
+    for name in sorted(scores, key=scores.get, reverse=True):
+        if name in chosen_skills:
+            continue                          # already in as an always-on skill
+        size = skill_chars(skills[name])
+        if used + size <= budget_chars:       # fits: take it; too big: skip, a smaller one may still fit
+            chosen_skills.append(name)
+            used += size
+    return {name: s for name, s in skills.items() if name in chosen_skills}
+
+
+# characters a skill adds to the rendered prompt (render joins skills with a blank line)
+def skill_chars(skill):
+    return len(f"## {skill['name']}\n{skill['description']}\n\n{skill['body']}") + 2
