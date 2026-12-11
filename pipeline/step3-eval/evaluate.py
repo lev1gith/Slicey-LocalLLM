@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 import statistics
+import json
 PIPELINE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PIPELINE_DIR))   # metrics.py lives in pipeline/
 from metrics import load_run, run_score, split_infra
@@ -152,6 +153,22 @@ def report_markdown(loaded, results):
     return "\n".join(lines)
 
 
+# print the report, and with out also save it as report.md and report.json
+# (the json keeps every attempt row, so charts can be made from it later)
+def write_report(loaded, results, out):
+    text = report_markdown(loaded, results)
+    print(text)
+    if not out:
+        return
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "report.md").write_text(text + "\n", encoding="utf-8")
+    data = {"groups": loaded, "comparisons": results}
+    # default=list: the skills sets aren't JSON, write them as lists
+    (out / "report.json").write_text(json.dumps(data, indent=1, default=list) + "\n", encoding="utf-8")
+    print(f"report written to {out}/report.md and report.json")
+
+
 # groups: [(label, folder)] in the order given; comparisons: [(label_a, label_b)]
 # without comparisons, every group is compared with the first one
 def main(groups, comparisons, out):
@@ -173,7 +190,7 @@ def main(groups, comparisons, out):
             raise SystemExit(f"--compare {a}:{b}: unknown group {', '.join(unknown)}; groups are {', '.join(labels)}")
 
     results = {f"{a}:{b}": compare(loaded[a], loaded[b]) for a, b in comparisons}
-    print(results)
+    write_report(loaded, results, out)
     return loaded, results
 
 
