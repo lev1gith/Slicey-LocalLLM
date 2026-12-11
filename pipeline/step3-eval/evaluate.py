@@ -1,5 +1,6 @@
 from pathlib import Path
 import sys
+import statistics
 PIPELINE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PIPELINE_DIR))   # metrics.py lives in pipeline/
 from metrics import load_run, run_score, split_infra
@@ -22,6 +23,7 @@ def load_group(folder):
              "passed_at_timeout": r.get("passed_at_timeout"),
              "output_tokens": (r.get("session_usage") or {}).get("outputTokens")}
             for r in counted]
+        score["time"] = time_stats(score["attempts_rows"])
 
         model_name = score["model"]
         if model_name in group_result:
@@ -29,6 +31,21 @@ def load_group(folder):
             continue
         group_result[model_name] = score
     return group_result
+
+
+# time and timeout figures for one run, from its attempt rows
+def time_stats(rows):
+    task_times = [row["wall_s"] for row in rows if row["wall_s"] is not None]
+    median_s = statistics.median(task_times) if task_times else None
+    mean_s = statistics.mean(task_times) if task_times else None
+
+    timeouts = sum(1 for row in rows if row["outcome"] == "timeout")
+    timeout_rate = timeouts / len(rows) if rows else 0.0
+    # timed out, but the scene was already correct: the model was solving it, just too slowly
+    passed_at_timeout = sum(1 for row in rows if row["passed_at_timeout"])
+    return {"median_s": median_s, "mean_s": mean_s,
+            "timeout_rate": timeout_rate, "passed_at_timeout": passed_at_timeout}
+
 
 
 # print a warning for anything that makes the group unfair to compare:
