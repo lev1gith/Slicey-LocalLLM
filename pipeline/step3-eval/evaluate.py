@@ -103,3 +103,50 @@ def compare(a,b):
     result["only_a"] = sorted(a.keys() - b.keys())
     result["only_b"] = sorted(b.keys() - a.keys())
     return result
+
+
+# groups: [(label, folder)] in the order given; comparisons: [(label_a, label_b)]
+# without comparisons, every group is compared with the first one
+def main(groups, comparisons, out):
+    loaded = {}
+    for label, folder in groups:
+        if label in loaded:
+            raise SystemExit(f"group label {label!r} is used twice")
+        loaded[label] = load_group(folder)
+        if not loaded[label]:
+            print(f"warning [{label}]: no runs found in {folder}")
+        check_group(label, loaded[label])
+
+    labels = list(loaded)
+    if not comparisons:
+        comparisons = [(other, labels[0]) for other in labels[1:]]
+    for a, b in comparisons:
+        unknown = [x for x in (a, b) if x not in loaded]
+        if unknown:
+            raise SystemExit(f"--compare {a}:{b}: unknown group {', '.join(unknown)}; groups are {', '.join(labels)}")
+
+    results = {f"{a}:{b}": compare(loaded[a], loaded[b]) for a, b in comparisons}
+    print(results)
+    return loaded, results
+
+
+if __name__ == "__main__":
+    import argparse
+    p = argparse.ArgumentParser(description="Score groups of benchmark runs and compare them")
+    p.add_argument("--group", nargs=2, metavar=("LABEL", "FOLDER"), action="append", required=True,
+                   help="one group of runs (repeatable): LABEL is a short name you choose for the "
+                        "condition, used in the report and in --compare (e.g. no_skills, library); "
+                        "FOLDER holds one run per model, e.g. --group library results/part3/library/test_runs")
+    p.add_argument("--compare", action="append", default=[], metavar="A:B",
+                   help="compare the groups labelled A and B, as A minus B (repeatable), "
+                        "e.g. --compare library:no_skills; default: every group vs the first")
+    p.add_argument("--out", help="folder for report.md and report.json")
+    args = p.parse_args()
+
+    comparisons = []
+    for pair in args.compare:
+        if pair.count(":") != 1:
+            p.error(f"--compare expects A:B, got {pair!r}")
+        comparisons.append(tuple(pair.split(":")))
+
+    main(args.group, comparisons, args.out)
