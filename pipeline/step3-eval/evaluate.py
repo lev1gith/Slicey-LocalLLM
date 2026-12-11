@@ -14,7 +14,15 @@ def load_group(folder):
         records = load_run(run_dir)
         score = run_score(records)
         counted, _ = split_infra(records)
+
         score["skills"] = {r.get("skills_hash") or r.get("skills_chars") for r in counted}
+        score["attempts_rows"] = [
+            {"task": r["task_id"], "repeat": r.get("repeat"), "passed": bool(r.get("passed")),
+             "outcome": r["outcome"], "wall_s": r.get("wall_s"),
+             "passed_at_timeout": r.get("passed_at_timeout"),
+             "output_tokens": (r.get("session_usage") or {}).get("outputTokens")}
+            for r in counted]
+
         model_name = score["model"]
         if model_name in group_result:
             print(f"Warning model: {model_name} already in {folder}, skipping {run_dir.name}")
@@ -44,5 +52,33 @@ def check_group(label, scores):
         print(f"warning [{label}]: runs used different libraries: {sorted(all_skills, key=str)}")
 
 
+# a, b are two {model: score} dicts
 def compare(a,b):
-    pass
+    result = {"models": {}}
+    for model in sorted(a.keys() & b.keys()):
+        common_tasks = a[model]["tasks"].keys() & b[model]["tasks"].keys()
+        model_passes_a, model_passes_b = 0, 0
+        wins, losses = {}, {}
+        for task in sorted(common_tasks):
+            task_passes_a = a[model]["tasks"][task]["passes"]
+            task_passes_b = b[model]["tasks"][task]["passes"]
+
+            model_passes_a += task_passes_a
+            model_passes_b += task_passes_b
+
+            if task_passes_a > task_passes_b:
+                wins[task] = (task_passes_a, task_passes_b)
+            elif task_passes_a < task_passes_b:
+                losses[task] = (task_passes_a, task_passes_b)
+        result["models"][model] = {"passes_a": model_passes_a, "passes_b": model_passes_b,
+                                   "delta": model_passes_a - model_passes_b,
+                                   "wins": wins, "losses": losses}
+
+    total_passes_a = sum(m["passes_a"] for m in result["models"].values())
+    total_passes_b = sum(m["passes_b"] for m in result["models"].values())
+    result["total"] = {"passes_a": total_passes_a, "passes_b": total_passes_b,
+                       "delta": total_passes_a - total_passes_b}
+    # models only one group has are left out of the totals, so the report can name them
+    result["only_a"] = sorted(a.keys() - b.keys())
+    result["only_b"] = sorted(b.keys() - a.keys())
+    return result
