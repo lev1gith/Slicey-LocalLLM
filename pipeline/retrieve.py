@@ -54,6 +54,8 @@ def bm25_scores(skills, prompt):
 def select_skills(skills, prompt, budget_chars):
     if budget_chars is None:
         return skills
+    if not skills:
+        return {}
     chosen_skills = [name for name, s in skills.items() if s.get("always") == "true"]
     used = sum(skill_chars(skills[name]) for name in chosen_skills)
     scores = bm25_scores(skills, prompt)
@@ -67,7 +69,8 @@ def select_skills(skills, prompt, budget_chars):
     return {name: s for name, s in skills.items() if name in chosen_skills}
 
 
-# characters a skill adds to the rendered prompt (render joins skills with a blank line)
+# characters a skill adds to the rendered prompt (render joins skills with a blank line);
+# must match the format in library.render
 def skill_chars(skill):
     return len(f"## {skill['name']}\n{skill['description']}\n\n{skill['body']}") + 2
 
@@ -108,6 +111,9 @@ if __name__ == "__main__":
                 line += f", needed {len(picked)}/{len(needed)}"
                 if needed - picked:
                     line += f", missing {', '.join(sorted(needed - picked))}"
+            else:
+                # no train sources to compare against (e.g. val): show the picks to read by eye
+                line += f": {', '.join(chosen)}"
             print(line)
 
     if any(total for _, total in totals.values()):
