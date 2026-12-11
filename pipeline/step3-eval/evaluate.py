@@ -1,41 +1,27 @@
 from pathlib import Path
 import sys
 PIPELINE_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(PIPELINE_DIR))
-import json
-import subprocess
-import datetime
-from refine_round import find_runs, is_complete, run_benchmark, LOCAL_MODELS, REPEATS
-from failure_summary import RESULTS_DIR
-from build import ROOT
-from library import load_library, render
+sys.path.insert(0, str(PIPELINE_DIR))   # metrics.py lives in pipeline/
+from metrics import load_run, run_score
 
+# a group is just a collection of model runs with a certain condition, eg group a: used final skills library fully loaded, group b: used initial library
 
-EXTRA_MODELS = []
-MODELS = LOCAL_MODELS + EXTRA_MODELS
-RUN_CONDITIONS = {"no_skills": {"skills": ""}, "library": {"skills": "skills/library"}}
-SPLIT = "test"
-OUT = RESULTS_DIR / "part3"
+# returns: {model: score} for a group
+def load_group(folder):
+    group_result = {}
+    for result_file in sorted(Path(folder).glob("*/results.jsonl")):
+        run_dir = result_file.parent
+        score = run_score(load_run(run_dir))
+        model_name = score["model"]
+        if model_name in group_result:
+            print(f"Error model: {model_name} already in {folder} ")
+            continue
+        group_result[model_name] = score
+    return group_result
 
-def main(models, dry_run):
-    check_frozen()
-    write_manifest()
-    for condition in RUN_CONDITIONS:
-        dest = OUT / condition / "test_runs"
-        for model in models:
-            run = find_runs(dest, [model]).get(model)
-            if run and is_complete(RESULTS_DIR / run, SPLIT):
-                print("done")
-                continue
-            if dry_run:
-                print(f"would run: {model}")
-                continue
-
-            run_benchmark(model, SPLIT, dest, skills=RUN_CONDITIONS[condition]["skills"])
-
-def check_frozen():
+def check_group(label, scores, records):
     pass
 
 
-def write_manifest(commit, tag, conditions, models):
+def compare(a,b):
     pass
