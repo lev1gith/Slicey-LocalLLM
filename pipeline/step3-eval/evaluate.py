@@ -105,6 +105,53 @@ def compare(a,b):
     return result
 
 
+# a number for a table cell: "–" when missing, signed for differences
+def fmt(x, digits=0, signed=False):
+    if x is None:
+        return "–"
+    x = round(x, digits) + 0.0  # + 0.0 turns -0.0 into 0.0, so it doesn't print as "-0"
+    return f"{x:+.{digits}f}" if signed else f"{x:.{digits}f}"
+
+
+# all tables of the report as markdown: one per group, then one per comparison
+def report_markdown(loaded, results):
+    lines = ["# Evaluation report", ""]
+
+    for label, scores in loaded.items():
+        lines += [f"## {label}", "",
+                  "| model | passes | rate | median s | timeout rate | solved at timeout | infra |",
+                  "|---|---|---|---|---|---|---|"]
+        for model, s in sorted(scores.items()):
+            t = s["time"]
+            lines.append(f"| {model} | {s['passes']}/{s['attempts']} | {s['rate']:.0%} | {fmt(t['median_s'])} "
+                         f"| {t['timeout_rate']:.0%} | {t['passed_at_timeout']} | {s['infra']} |")
+        total_passes = sum(s["passes"] for s in scores.values())
+        total_attempts = sum(s["attempts"] for s in scores.values())
+        lines += [f"| **total** | {total_passes}/{total_attempts} | "
+                  f"{total_passes / total_attempts if total_attempts else 0:.0%} | | | | |", ""]
+
+    for name, r in results.items():
+        a, b = name.split(":")
+        lines += [f"## {a} vs {b}", "",
+                  f"Δ = {a} minus {b}; negative time and timeout differences mean {a} was faster.", "",
+                  f"| model | {a} | {b} | Δ passes | Δ median s | Δ timeout rate | wins ({a} better) | losses |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for model, m in r["models"].items():
+            timeout_delta = fmt(m["timeout_rate_delta"] * 100, signed=True) + " pp"
+            lines.append(f"| {model} | {m['passes_a']} | {m['passes_b']} | {m['delta']:+d} "
+                         f"| {fmt(m['median_s_delta'], signed=True)} | {timeout_delta} "
+                         f"| {', '.join(m['wins']) or '–'} | {', '.join(m['losses']) or '–'} |")
+        t = r["total"]
+        lines.append(f"| **total** | {t['passes_a']} | {t['passes_b']} | {t['delta']:+d} | | | | |")
+        if r["only_a"]:
+            lines.append(f"\nOnly in {a}, not compared: {', '.join(r['only_a'])}")
+        if r["only_b"]:
+            lines.append(f"\nOnly in {b}, not compared: {', '.join(r['only_b'])}")
+        lines.append("")
+
+    return "\n".join(lines)
+
+
 # groups: [(label, folder)] in the order given; comparisons: [(label_a, label_b)]
 # without comparisons, every group is compared with the first one
 def main(groups, comparisons, out):
