@@ -92,6 +92,7 @@ def main():
         logic.onEvent = prev_handler  # restore slicey's original event handler
         timer.stop()
     llm_s = time.perf_counter() - start  # time from sending prompt until loop ends
+    restore_os_path()  # the check and the saving below need a working os
 
     if finished["timed_out"]:
         logic.cancel()
@@ -129,6 +130,13 @@ def main():
         result.update(save_chat_log(logic, scene_file))
     return result
 
+# a model can overwrite os.path (e.g. os.path = "/some/folder"), which breaks os
+# for all of Slicer and hangs every later task, so put the real module back
+def restore_os_path():
+    import posixpath
+    if os.path is not posixpath:
+        os.path = posixpath
+
 def save_chat_log(logic, scene_file):
     try:
         src = logic.chatLogPath
@@ -157,6 +165,12 @@ def check_task(check_manager, task_id):
         return {"passed": None, "checker_error": repr(e)}
 
 def run():
+    import builtins
+    def refuse_exit(*args):
+        raise RuntimeError("exit() would close Slicer; don't call it, report the problem instead")
+    builtins.exit = builtins.quit = refuse_exit
+    restore_os_path()
+
     # RESULT is sent back to the runner via __execResult, so turn worker
     # exceptions (e.g. model not listed) into a record instead of crashing
     try:
