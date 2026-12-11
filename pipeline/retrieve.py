@@ -70,3 +70,47 @@ def select_skills(skills, prompt, budget_chars):
 # characters a skill adds to the rendered prompt (render joins skills with a blank line)
 def skill_chars(skill):
     return len(f"## {skill['name']}\n{skill['description']}\n\n{skill['body']}") + 2
+
+
+# offline check, no Slicer needed: which skills each budget picks for every task of a split.
+# For train tasks, "needed" = the skills whose sources list that task, and coverage = how many of them were picked
+if __name__ == "__main__":
+    import argparse
+    from library import load_library
+    from lint import load_prompts
+    from failure_summary import load_splits
+
+    p = argparse.ArgumentParser(description="Show which skills retrieval picks per task at each budget")
+    p.add_argument("--split", choices=["train", "val", "test"], default="train")
+    p.add_argument("--budgets", nargs="+", type=int, default=[8000, 12000, 16000],
+                   help="skill budgets in characters")
+    args = p.parse_args()
+
+    skills = load_library()
+    prompts = {t["id"]: t["prompt"] for t in load_prompts()}
+    task_ids = sorted(load_splits()[args.split])
+    totals = {b: [0, 0] for b in args.budgets}   # budget -> [needed skills picked, needed skills]
+
+    for task_id in task_ids:
+        prompt = prompts[task_id]
+        scores = bm25_scores(skills, prompt)
+        top = sorted(scores, key=scores.get, reverse=True)[:3]
+        needed = {name for name, s in skills.items() if task_id in s["sources"]}
+        print(f"\n{task_id}: {prompt[:70]}")
+        print("  top: " + ", ".join(f"{name} {scores[name]:.1f}" for name in top))
+        for budget in args.budgets:
+            chosen = select_skills(skills, prompt, budget)
+            line = f"  {budget:>6}: {len(chosen)} skills"
+            if needed:
+                picked = needed & set(chosen)
+                totals[budget][0] += len(picked)
+                totals[budget][1] += len(needed)
+                line += f", needed {len(picked)}/{len(needed)}"
+                if needed - picked:
+                    line += f", missing {', '.join(sorted(needed - picked))}"
+            print(line)
+
+    if any(total for _, total in totals.values()):
+        print("\nneeded skills picked over the split:")
+        for budget, (picked, total) in totals.items():
+            print(f"  {budget:>6}: {picked}/{total} ({picked / total:.0%})")
