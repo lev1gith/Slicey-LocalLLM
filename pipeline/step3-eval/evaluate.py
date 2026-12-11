@@ -87,9 +87,13 @@ def compare(a,b):
                 wins[task] = (task_passes_a, task_passes_b)
             elif task_passes_a < task_passes_b:
                 losses[task] = (task_passes_a, task_passes_b)
+        # time deltas are over the whole runs; negative = a was faster / timed out less
+        median_a, median_b = a[model]["time"]["median_s"], b[model]["time"]["median_s"]
         result["models"][model] = {"passes_a": model_passes_a, "passes_b": model_passes_b,
                                    "delta": model_passes_a - model_passes_b,
-                                   "wins": wins, "losses": losses}
+                                   "wins": wins, "losses": losses,
+                                   "median_s_delta": median_a - median_b if median_a is not None and median_b is not None else None,
+                                   "timeout_rate_delta": a[model]["time"]["timeout_rate"] - b[model]["time"]["timeout_rate"]}
 
     total_passes_a = sum(m["passes_a"] for m in result["models"].values())
     total_passes_b = sum(m["passes_b"] for m in result["models"].values())
