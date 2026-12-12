@@ -7,7 +7,7 @@ from metrics import split_infra
 
 REPEATS = 3   # attempts per task in every val and train run
 # the models Step 2 refines for, as named in Slicey (and in results.jsonl)
-LOCAL_MODELS = ["qwen3-5-4b", "nvidia/nemotron-3-nano-4b", "mistralai/ministral-3-3b", "granite-4.0-micro"]
+LOCAL_MODELS = ["qwen3-5-4b", "nvidia/nemotron-3-nano-4b", "mistralai/ministral-3-3b"]
 REFERENCE_RUN = "Opus 5.5_2026-11-29T12-34-07"   # Opus run from Step 1, without skills
 
 # one round of refinement: refine -> val runs -> gate -> (keep) train runs -> git commands.
