@@ -5,6 +5,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # pipeline/, for build.py
 from build import TOOL_BLOCK
 
+# error text patterns per kind: syntax = the model's own weakness, unknown_api = probably a missing skill,
+# file = wrong path or wrong file tool
+SYNTAX = ("SyntaxError", "IndentationError")
+UNKNOWN_API = ("AttributeError", "NameError", "ModuleNotFoundError", "ImportError")
+FILE = ("File does not", "read-only", "not inside any shared folder", "Is a directory",
+        "is not a directory", "FileNotFoundError", "No such file")
+
 
 # list of tool calls, each {tool, code, success, error}
 # success is None when the result couldn't be parsed (Slicey cuts very long results)
@@ -33,9 +40,22 @@ def parse_calls(chat_text):
     return calls
 
 
+# sorts one error into syntax / unknown_api / file / other, checked in that order
+# (a traceback can name several errors); None when there was no error
+def error_kind(error_text):
+    if not error_text:
+        return None
+    if any(p in error_text for p in SYNTAX):
+        return "syntax"
+    if any(p in error_text for p in UNKNOWN_API):
+        return "unknown_api"
+    if any(p in error_text for p in FILE):
+        return "file"
+    return "other"
 
 
 if __name__ == "__main__":
     text = Path(sys.argv[1]).read_text(encoding="utf-8")
     for call in parse_calls(text):
-        print(call["tool"], call["success"], (call["error"] or "")[-80:].replace("\n", " "))
+        print(call["tool"], call["success"], error_kind(call["error"]),
+              (call["error"] or "")[-80:].replace("\n", " "))
