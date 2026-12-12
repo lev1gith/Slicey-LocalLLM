@@ -54,8 +54,47 @@ def error_kind(error_text):
     return "other"
 
 
+# the numbers the detector reads for one attempt; record is its line from results.jsonl.
+# passed is left out on purpose: it's the label the detector is tested against
+def chat_signals(chat_text, record):
+    calls = parse_calls(chat_text)
+    python_calls = [c for c in calls if c["tool"] == "run_python_in_slicer"]
+    failed = [c for c in calls if c["success"] is False]   # None = unreadable result, not a failure
+
+    errors_by_kind = {"syntax": 0, "unknown_api": 0, "file": 0, "other": 0}
+    for c in failed:
+        errors_by_kind[error_kind(c["error"]) or "other"] += 1   # failed without error text -> other
+
+    streak = max_streak = 0
+    for c in calls:
+        streak = streak + 1 if c["success"] is False else 0
+        max_streak = max(max_streak, streak)
+
+    return {
+        "n_calls": len(calls),
+        "n_python": len(python_calls),
+        "n_errors": len(failed),
+        "error_rate": len(failed) / len(calls) if calls else 0.0,
+        "max_error_streak": max_streak,
+        "errors_by_kind": errors_by_kind,
+        "n_lookups": sum("dir(" in (c["code"] or "") for c in python_calls),
+        "final_ok": python_calls[-1]["success"] if python_calls else None,
+        "timed_out": record["outcome"] == "timeout",
+        "wall_s": record.get("wall_s"),
+        "output_tokens": (record.get("session_usage") or {}).get("outputTokens"),
+    }
+
+
+# python signals.py <run>/outputs/taskXX_repN_chat.md: prints its calls and its signals
 if __name__ == "__main__":
-    text = Path(sys.argv[1]).read_text(encoding="utf-8")
+    chat_file = Path(sys.argv[1])
+    text = chat_file.read_text(encoding="utf-8")
     for call in parse_calls(text):
         print(call["tool"], call["success"], error_kind(call["error"]),
               (call["error"] or "")[-80:].replace("\n", " "))
+
+    run_dir = chat_file.parent.parent
+    with open(run_dir / "results.jsonl", encoding="utf-8") as f:
+        records = [json.loads(line) for line in f if line.strip()]
+    record = next(r for r in records if (r.get("chat_log") or "").endswith(chat_file.name))
+    print(json.dumps(chat_signals(text, record), indent=1))
