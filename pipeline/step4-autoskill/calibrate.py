@@ -40,13 +40,21 @@ def load_attempts(folders):
     return rows
 
 
-def label(row):
-    pass
+# the answer the detector should give for one attempt; uncovered = ids of tasks no skill covers.
+# Approximate: a failure on a covered task counts as model weakness, though the skill may lack a detail
+def label(row, uncovered):
+    if row["passed"]:
+        return "ok"
+    if row["task"] in uncovered:
+        return "escalate"
+    return "suspect"
 
 
 if __name__ == "__main__":
     from collections import Counter
     rows = load_attempts(sys.argv[1:] or ["results/part2"])
+    uncovered = {"16", "26", "35"}   # temporary until the --uncovered argument
     print(len(rows), "attempts")
     print(Counter(r["model"] for r in rows))
     print(Counter((r["split"], r["passed"]) for r in rows))
+    print(Counter(label(r, uncovered) for r in rows))
