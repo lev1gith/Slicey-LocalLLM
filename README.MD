@@ -234,7 +234,10 @@ Each kept round is a new library version (v1, v2, …), tagged in git as `skills
 This is how the library is meant to keep growing in use. An unknown task here means a new *kind* of request that no skill covers, not just a new task set. It works in two modes: a new task in `tasks/` with a check (benchmark), or live use in Slicey (no check).
 
 1. **Try.** The local model tries the request with the library.
-2. **Detect.** A detector reads the attempt's chat log (timeouts, errors in a row, error kinds such as unknown API or syntax) and, in live use, a "Wrong result" button. It calls no model. A ledger keeps the frontier calls rare: a budget, and no second escalation for a request similar to one already escalated.
+2. **Detect.** The detector answers one question: did the attempt fail? It reads the chat log (timeouts, a failing last call, errors) and, in live use, a "Wrong result" button. It calls no model. A failure is escalated only if:
+   - **the model is strong enough to benefit.** Each model has a profile: its pass rate on tasks the library covers, from its benchmark runs. Below a threshold (20% to start), a skill can't help it, so its failures aren't escalated. In use, the ledger also counts how often a model's escalations fail verification. After repeated failures, it stops escalating for that model. That way a new model with no benchmark runs gets a profile from evidence.
+   - **it's new:** no similar request was escalated before;
+   - **there are frontier calls left in the frontier-call budget,** e.g. at most N per day. This caps how often the frontier model is called. It isn't the *skills budget* used by retrieval, which caps how many characters of skills go into the local model's prompt.
 3. **Frontier solves it.** The scene is restored to its state before the request, Slicey switches to the frontier model, and the same request is sent again. In live use, this is how the user's task gets done.
 4. **Write a skill.** The frontier model gets the failed local chat, its own working chat and the library, and adds or updates a skill. It goes through the generalization rewrite and the lint, like in Steps 1 and 2.
 5. **Verify with the local model.** The scene is restored again and the **local model** reruns the request with the new skill. The frontier model passing isn't enough: the skill has to be usable by a small model. It's kept at 2 of 3 passes; otherwise it goes back to the frontier model once, then it's dropped. Benchmark tasks are verified by their check; live requests by the detector, with the user able to object.
@@ -244,7 +247,7 @@ Count the frontier calls per request. That's the cost metric: as the library gro
 
 **Calibrating the detector on the Step 2 runs.** The detector's rules are chosen on runs that already exist, because they're the only attempts where the right answer is known. There are 1,533 attempts with chat logs and check results from 5 models. Validation tasks 16, 26 and 35 are known missing-skill failures: no skill covers them, and Opus solves them. The other failures happened with a skill available, so they show model weakness. This lets a rule be tested before any frontier call is paid for, without Slicer or LM Studio. The limit is that the missing-skill label rests on only 3 tasks.
 
-First result: the signals separate passed from failed attempts clearly (1 call and no errors, vs 3–4 calls, errors and mostly a timeout). They don't separate a missing skill from a weak model: both kinds of failure look the same. Matching the request against the skills (BM25) doesn't either, because uncovered requests share their words with nearby skills. So the detector can reliably say *that* a request failed, but not *why*. Whether a skill was missing is only known after verification.
+First result: the signals separate passed from failed attempts clearly (1 call and no errors, vs 3–4 calls, errors and mostly a timeout). Matching the request against the skills (BM25) doesn't tell a missing skill apart either, because uncovered requests share their words with nearby skills. Within one model, a failure on an uncovered task looks the same as one on a covered task, so no rule on a single attempt can tell a missing skill from model weakness. Between models, weakness is clear. Pass rates on covered tasks are qwen 71%, mistral 60%, nemotron 39%, granite 14% and llama 2%. Llama also has syntax errors in about 80% of its failures, against about 10% for the others. So weakness is judged per model, not per attempt, and whether a skill was really missing is shown by verification: if the local model passes with the new skill, it was.
 
 ### Code structure
 
@@ -332,8 +335,8 @@ Step 4's code is in `pipeline/step4-autoskill/`. Its results go in `results/part
 pipeline/step4-autoskill/
 ├── signals.py      # chat log + record -> numbers: tool calls, errors by kind, error streak, timeout (done)
 ├── calibrate.py    # signals for every attempt in given run folders, compared per label and model (done)
-├── detector.py     # signals (+ "Wrong result") -> escalate or not, with rules from calibrate
-├── ledger.py       # escalations.jsonl: budget, no repeat escalations of similar requests
+├── detector.py     # attempt -> failed or not; failure + model profile + ledger -> escalate or not
+├── ledger.py       # escalations.jsonl: frontier-call budget, model profiles, no repeat escalations
 ├── escalate.py     # restore scene -> frontier redo -> write skill -> lint -> verify with the local model
 ├── run_tasks.py    # benchmark mode: new tasks through the runner and their checks
 └── watcher.py      # live mode: loaded into Slicer like slicer_worker.py; adds the "Wrong result" button
