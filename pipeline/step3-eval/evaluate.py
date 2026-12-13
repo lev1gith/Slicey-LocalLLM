@@ -66,6 +66,21 @@ def bootstrap_rate(tasks):
     return rates[int(0.025 * N_BOOTSTRAP)], rates[int(0.975 * N_BOOTSTRAP) - 1]
 
 
+# interval for a total delta, resamples (model, task) pairs, each task compared with itself
+# also returns how often A wasn't better
+def bootstrap_delta(diffs):
+    if not diffs: return None
+    rng = random.Random(0)
+    deltas = []
+
+    for _ in range(N_BOOTSTRAP):
+        draw = rng.choices(diffs, k=len(diffs))
+        deltas.append(sum(draw))
+    p_not_better = sum(1 for d in deltas if d <= 0) / N_BOOTSTRAP
+    deltas.sort()
+    return deltas[int(0.025 * N_BOOTSTRAP)], deltas[int(0.975 * N_BOOTSTRAP) - 1], p_not_better
+
+
 # print a warning for anything that makes the group unfair to compare:
 # infra errors, missing attempts or tasks, or runs that used different libraries
 def check_group(label, scores):
