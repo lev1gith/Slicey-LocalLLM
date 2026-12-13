@@ -363,6 +363,45 @@ def check_18(ctx):
                "TumorMask's closed surface is empty")
 
 
+# --- 42-43: test tasks added for Step 3 ---------------------------------------
+
+# 42 — Rename and recolor a segment
+def check_42(ctx):
+    seg = island_segmentation(ctx)
+    if seg is None:
+        return
+    segmentation = seg.GetSegmentation()
+    ctx.expect(not segmentation.GetSegmentIdBySegmentName("TumorMask"),
+               "a segment named 'TumorMask' is still there")
+    sid = segment_id(ctx, seg, "Lesion")
+    if sid is None:
+        return
+    color = segmentation.GetSegment(sid).GetColor()
+    ctx.expect(all(abs(c - e) <= 0.01 for c, e in zip(color, (1, 0, 0))),
+               f"'Lesion' color is {tuple(round(c, 3) for c in color)}, expected (1, 0, 0)")
+    fixture = fixture_tumor(ctx)
+    expect_mask(ctx, segment_set(seg, sid), to_set(fixture[0], fixture[1]),
+                "Lesion (voxels should be unchanged)")
+
+
+# 43 — Create a spherical segment
+def check_43(ctx):
+    ct = benchmark_ct(ctx)
+    seg = ctx.one_node("vtkMRMLSegmentationNode", "Sphere Segmentation")
+    if ct is None or seg is None:
+        return
+    check_geometry(ctx, seg, ct)
+    sid = segment_id(ctx, seg, "Sphere")
+    if sid is None:
+        return
+    # every CT voxel whose center is within 5 mm of the given RAS point
+    array, M = read_volume(ctx.path("benchmark_ct.nrrd"))
+    ijk = np.argwhere(np.ones(array.shape, bool))[:, ::-1]
+    inside = np.linalg.norm(to_world(ijk, M) - (-22, -22, 14), axis=1) <= 5 + 1e-6
+    # 0.95, not exact: "within 5 mm" read as < instead of <= drops the 30 voxels at exactly 5 mm
+    expect_mask(ctx, segment_set(seg, sid), to_set(ijk[inside], M), "Sphere", min_dice=0.95)
+
+
 CHECKS = {
     "09": check_09,
     "10": check_10,
@@ -374,4 +413,6 @@ CHECKS = {
     "16": check_16,
     "17": check_17,
     "18": check_18,
+    "42": check_42,
+    "43": check_43,
 }
