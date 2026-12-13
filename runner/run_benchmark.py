@@ -3,6 +3,7 @@ from pathlib import Path
 import requests
 import time
 from datetime import datetime
+from hashlib import sha256
 
 RUNNER_DIR = Path(__file__).resolve().parent
 Worker = RUNNER_DIR / "slicer_worker.py"
@@ -30,6 +31,7 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
         task["prompt"] = task["prompt"].replace("{TEST_FILES}", str(TEST_FILES))
 
     run_id, run_dir = new_run_dir(model)
+    library_hash = skills_hash(skills)
     scenes_dir = run_dir / "outputs" # worker saves each task's scene here as .mrb
     scenes_dir.mkdir(exist_ok=True)
     print(f"Run {run_id} -> {run_dir}", flush=True)
@@ -78,6 +80,7 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
             record["wall_s"] = wall_s
             record["repeat"] = repeat
             record["skills"] = skills
+            record["skills_hash"] = library_hash
             record["run_id"] = run_id
             record["model"] = model
             record["timestamp"] = datetime.now().isoformat(timespec="seconds")
@@ -129,6 +132,17 @@ def new_run_dir(model):
     run_dir.mkdir(parents=True, exist_ok=True)
     return run_id, run_dir
 
+
+# short content hash of a skilsl library, sha256 over its md files (name+content) sorted by name
+# none without skiils, same content -> same hash, wherever the folder is
+def skills_hash(skills_folder):
+    if skills_folder:
+        h = sha256()
+        for file in sorted(Path(skills_folder).glob("*.md")):
+            h.update(file.name.encode())
+            h.update(file.read_bytes())
+        return h.hexdigest()[:12]
+    return None
 
 def load_json_tasks(path):
     with open(path, encoding="utf-8") as task_json:
