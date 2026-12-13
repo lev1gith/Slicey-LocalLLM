@@ -1,6 +1,7 @@
 {
   "seed": 42,
   "created": "2026-11-24",
+  "extended": "2026-12-13: test tasks 41-48 added, before any test run; train and val unchanged",
   "categories": {
     "34": "export",
     "35": "export",
@@ -9,6 +10,8 @@
     "38": "export",
     "39": "export",
     "40": "export",
+    "47": "export",
+    "48": "export",
     "01": "load",
     "02": "load",
     "03": "load",
@@ -17,6 +20,7 @@
     "06": "load",
     "07": "load",
     "08": "load",
+    "41": "load",
     "19": "measure",
     "20": "measure",
     "21": "measure",
@@ -24,6 +28,8 @@
     "23": "measure",
     "24": "measure",
     "25": "measure",
+    "44": "measure",
+    "45": "measure",
     "09": "segment",
     "10": "segment",
     "11": "segment",
@@ -34,6 +40,8 @@
     "16": "segment",
     "17": "segment",
     "18": "segment",
+    "42": "segment",
+    "43": "segment",
     "26": "view",
     "27": "view",
     "28": "view",
@@ -41,7 +49,8 @@
     "30": "view",
     "31": "view",
     "32": "view",
-    "33": "view"
+    "33": "view",
+    "46": "view"
   },
   "train": [
     "01",
@@ -87,6 +96,14 @@
     "21",
     "29",
     "30",
-    "37"
+    "37",
+    "41",
+    "42",
+    "43",
+    "44",
+    "45",
+    "46",
+    "47",
+    "48"
   ]
 }
