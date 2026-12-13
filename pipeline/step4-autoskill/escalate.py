@@ -14,6 +14,12 @@ from refine_round import find_runs
 from refine import parse_actions, lint_changes, rewrite_feedback
 from metrics import load_run, split_infra
 from library import load_library, render, save_skill, SKILLS_PATH
+from ledger import update, LEDGER_FILE
+
+FRONTIER_MODEL = "Opus 5.5"   # the name in Slicey's model list
+REPEATS = 3                   # local runs before and after the skill
+PASS_NEEDED = 2               # passes out of REPEATS that count as solved
+MAX_TRIES = 2                 # the first skill and one revision
 
 
 # runs one task with the benchmark runner and moves the new run folder into dest; returns its path.
@@ -124,3 +130,71 @@ def candidate_library(skill, esc_dir, base=SKILLS_PATH):
         shutil.copy2(path, dest / path.name)
     save_skill(skill, folder=dest)   # an update overwrites the copied file of the same name
     return dest
+
+
+# the {REVISION_FEEDBACK} section of the second try: the skill that didn't help, its score
+# and a failed chat with it (the skill isn't in {EXISTING_SKILLS}, which shows skills/library)
+def revision_feedback(skill, after, failed_chat):
+    parts = [
+        "## A previous try didn't help",
+        "",
+        f"Your skill below was added to the library, but the small model still passed only {after[0]} "
+        f"of {after[1]} attempts. Write a better version that fixes what it was still missing; "
+        "you may keep its name.",
+        f"\n### {skill['name']}\n{skill['description']}\n\n{skill['body']}",
+    ]
+    if failed_chat:
+        parts.append(f"\nA failed attempt of the small model with this skill:\n\n{failed_chat}")
+    return "\n".join(parts)
+
+
+# escalates one ledger entry the detector marked "escalate" (needs id, model, task_id, request):
+# before runs -> frontier redo -> skill -> after runs, with one revision. Writes the outcome to the
+# ledger and returns the entry. An accepted skill is saved into skills/library.
+# category: the category a new skill gets
+def escalate(entry, category, ledger_file=LEDGER_FILE):
+    esc_id, model, task_id = entry["id"], entry["model"], entry["task_id"]
+    esc_dir = RESULTS_DIR / "part4" / esc_id
+
+    def finish(**fields):
+        return update(esc_id, fields, ledger_file)
+
+    try:
+        before = run_task(model, task_id, REPEATS, SKILLS_PATH, esc_dir / "before")
+        before_passes = passes(before)
+        if before_passes[1] == 0:
+            return finish(outcome="infra", before=before_passes)
+        if before_passes[0] >= PASS_NEEDED:
+            return finish(outcome="not_needed", before=before_passes)
+
+        # marked before the call: a frontier run that crashes still counts against the daily budget
+        update(esc_id, {"frontier_called": True, "before": before_passes}, ledger_file)
+        frontier = run_task(FRONTIER_MODEL, task_id, 1, None, esc_dir / "frontier")
+        if passes(frontier)[0] < 1:
+            return finish(outcome="frontier_failed")
+
+        local_chat, frontier_chat = pick_chat(before, False), pick_chat(frontier, True)
+        if local_chat is None or frontier_chat is None:
+            return finish(outcome="no_chat")
+
+        revision, tries = "", []
+        for attempt in range(1, MAX_TRIES + 1):
+            skill = write_skill(entry["request"], local_chat, frontier_chat, esc_id, category, esc_dir, revision)
+            if skill is None:
+                return finish(outcome="skill_rejected", tries=tries)
+            library = candidate_library(skill, esc_dir)
+            after = run_task(model, task_id, REPEATS, library, esc_dir / f"after{attempt}")
+            after_passes = passes(after)
+            tries.append({"skill": skill["name"], "action": skill["action"], "after": after_passes})
+            if after_passes[0] >= PASS_NEEDED:
+                (esc_dir / "skill.json").write_text(json.dumps(skill, indent=2, ensure_ascii=False),
+                                                     encoding="utf-8")
+                save_skill(skill)
+                return finish(outcome="accepted", verified=True, skill=skill["name"],
+                              action=skill["action"], tries=tries)
+            revision = revision_feedback(skill, after_passes, pick_chat(after, False))
+        # verified=False only here: the model had a skill and still failed, which counts
+        # towards failed_verifications; the other stops aren't the model's fault
+        return finish(outcome="not_verified", verified=False, tries=tries)
+    except SystemExit as error:   # run_task: the benchmark failed or its run folder wasn't found
+        return finish(outcome="error", error=str(error))
