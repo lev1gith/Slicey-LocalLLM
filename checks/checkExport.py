@@ -334,6 +334,59 @@ def check_40(ctx):
                f"(aspect {ratio:.2f}, expected {' or '.join(f'{r:.2f}' for r in ratios)})")
 
 
+# --- 47-48: test tasks added for Step 3 ---------------------------------------
+
+def nonzero_world(info):
+    # RAS centers of a volume's nonzero voxels (from volume_info), rounded so the same voxel compares equal
+    M = np.array(info["ijk_to_ras"]).reshape(4, 4)
+    ijk = np.argwhere(info["array"] != 0)[:, ::-1]
+    return set(map(tuple, np.round(ijk @ M[:3, :3].T + M[:3, 3], 2)))
+
+
+# 47 — Export a model as OBJ
+def check_47(ctx):
+    loaded_and_saved(ctx, "vtkMRMLModelNode", "sphere_model.stl", "sphere.obj")
+    path = output_file(ctx, "sphere.obj")
+    if path is None:
+        return
+    reader = vtk.vtkOBJReader()
+    reader.SetFileName(path)
+    reader.Update()
+    surface = reader.GetOutput()
+    if not ctx.expect(surface.GetNumberOfCells() > 0, "sphere.obj has no faces"):
+        return
+    stl = vtk.vtkSTLReader()
+    stl.SetFileName(ctx.path("sphere_model.stl"))
+    stl.Update()
+    center, volume = surface_summary(surface)
+    want_center, want_volume = surface_summary(stl.GetOutput())
+    # Slicer reads and writes models in LPS by default, but accept RAS too
+    ras_center = (-want_center[0], -want_center[1], want_center[2])
+    ctx.expect(close(center, want_center, 0.1) or close(center, ras_center, 0.1),
+               f"surface centered at {fmt(center)}, expected {fmt(want_center)} "
+               f"or {fmt(ras_center)}")
+    # the same mesh, so the volume only differs by rounding in the OBJ text
+    ctx.expect(abs(volume - want_volume) <= 0.01 * want_volume,
+               f"surface encloses {volume:.1f} mm3, expected {want_volume:.1f}")
+
+
+# 48 — Export a segment as a label map
+def check_48(ctx):
+    ctx.node_from_file("vtkMRMLSegmentationNode", "islands.seg.nrrd")
+    path = output_file(ctx, "tumor_label.nrrd")
+    if path is None:
+        return
+    got = volume_info(path)
+    if not ctx.expect(got is not None, "tumor_label.nrrd: can't be read as a volume"):
+        return
+    # islands.seg.nrrd holds only TumorMask as a 0/1 image, so read as a plain volume
+    # its nonzero voxels are the segment; the export may use another extent, so compare in RAS
+    voxels, want = nonzero_world(got), nonzero_world(volume_info(ctx.path("islands.seg.nrrd")))
+    ctx.expect(voxels == want,
+               f"tumor_label.nrrd: {len(voxels)} labeled voxels, expected {len(want)} "
+               f"({len(want - voxels)} missing, {len(voxels - want)} extra)")
+
+
 CHECKS = {
     "34": check_34,
     "35": check_35,
@@ -342,4 +395,6 @@ CHECKS = {
     "38": check_38,
     "39": check_39,
     "40": check_40,
+    "47": check_47,
+    "48": check_48,
 }
