@@ -29,7 +29,10 @@ def main():
     if failed is True:
         sys.exit(1)
 
-# check if every id in sources are in the training split
+
+ESCALATION_ID = re.compile(r"esc-\d{4}$")
+
+# check if every id in sources are in the training split or is an escalation id
 def check_sources(skill):
     text = SPLITS_FILE.read_text(encoding="utf-8")
     splits = json.loads(text)
@@ -39,8 +42,8 @@ def check_sources(skill):
     if not skill["sources"]:
         problems.append("skill has no sources")
     for task_id in skill["sources"]:
-        if task_id not in train:
-            problems.append(f"source {task_id} is not a train task")
+        if task_id not in train and not ESCALATION_ID.match(task_id):
+            problems.append(f"source {task_id} is not a train task or an escalation ID")
     return problems
 
 def lint_skill(skill):
@@ -56,8 +59,9 @@ def skill_text(skill):
     text = "\n".join(skill_parts)
     return text
 
-# "task 34", "Task_07", "task34", "check_05", "check 12"; \b so "subtask" doesn't match
-TASK_ID = re.compile(r"\b(?:task|check)[\s_]?\d{1,2}\b", re.IGNORECASE)
+# "task 34", "Task_07", "task34", "check_05", "check 12", "esc-0003"; \b so "subtask" doesn't match
+# checks from both training, and escalation tasks
+TASK_ID = re.compile(r"\b(?:(?:task|check)[\s_]?\d{1,2}|esc-\d{4})\b", re.IGNORECASE)
 
 # check that the skill doesn't name a specific benchmark task
 def check_task_ids(skill):
