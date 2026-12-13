@@ -4,6 +4,8 @@ import requests
 import time
 from datetime import datetime
 from hashlib import sha256
+import platform
+import subprocess
 
 RUNNER_DIR = Path(__file__).resolve().parent
 Worker = RUNNER_DIR / "slicer_worker.py"
@@ -32,6 +34,7 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
 
     run_id, run_dir = new_run_dir(model)
     library_hash = skills_hash(skills)
+    bench_computer = machine()
     scenes_dir = run_dir / "outputs" # worker saves each task's scene here as .mrb
     scenes_dir.mkdir(exist_ok=True)
     print(f"Run {run_id} -> {run_dir}", flush=True)
@@ -81,6 +84,7 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
             record["repeat"] = repeat
             record["skills"] = skills
             record["skills_hash"] = library_hash
+            record["machine"] = bench_computer
             record["run_id"] = run_id
             record["model"] = model
             record["timestamp"] = datetime.now().isoformat(timespec="seconds")
@@ -143,6 +147,23 @@ def skills_hash(skills_folder):
             h.update(file.read_bytes())
         return h.hexdigest()[:12]
     return None
+
+
+# benchmark computer specs, hostname, chip
+def machine():
+    hostname = platform.node()
+    try:
+        # macos chip
+        mac_chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        mac_chip = ""
+
+    if not mac_chip:
+        chip_name = platform.processor() or platform.machine()  # windows, linux
+    else:
+        chip_name = mac_chip
+    return f"{hostname}, {chip_name}"
+
 
 def load_json_tasks(path):
     with open(path, encoding="utf-8") as task_json:
