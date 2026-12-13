@@ -18,3 +18,15 @@ def load_ledger(ledger_file=LEDGER_FILE):
         return []
     lines = Path(ledger_file).read_text(encoding="utf-8").splitlines()
     return [json.loads(line) for line in lines if line.strip()]
+
+
+# adds one decision to the ledger with the next id (eg esc-0001) and current time, return the entry
+def append(entry, ledger_file=LEDGER_FILE):
+    entry["id"] = f"esc-{len(load_ledger(ledger_file)) + 1:04d}"
+    entry["time"] = datetime.now().isoformat(timespec="seconds")
+
+    Path(ledger_file).parent.mkdir(parents=True, exist_ok=True)
+    with open(ledger_file, "a", encoding="utf-8") as ledger:
+        ledger.write(json.dumps(entry) + "\n")
+
+    return entry
