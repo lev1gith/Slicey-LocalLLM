@@ -1,5 +1,11 @@
 # Step 4: decides from an attempt's signals whether it failed, and later whether to escalate it.
 # Calls no model.
+from pathlib import Path
+import sys
+
+PIPELINE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PIPELINE_DIR))   # metrics.py lives in pipeline/
+from metrics import load_run, split_infra
 from ledger import similar_escalated, failed_verifications, calls_today
 
 ERROR_LIMIT = 3  # passed attempts have a median of 0 errors; calibration will test other values
@@ -21,6 +27,22 @@ def failed(signals):
     if signals["n_errors"] >= ERROR_LIMIT:
         return True
     return False
+
+
+# each model's pass rate with a library, pooled over the runs below the given folders
+# (infra errors and attempts without skills are left out); the detector's model profiles.
+# Helps avoid escalations for a model that is too weak to do a task even with a skill
+def load_profiles(folders):
+    passes, attempts = {}, {}
+    for folder in folders:
+        for result_file in Path(folder).rglob("results.jsonl"):
+            counted, _ = split_infra(load_run(result_file.parent))
+            for r in counted:
+                if not r.get("skills"):
+                    continue   # a no-skills attempt says nothing about the model with the library
+                passes[r["model"]] = passes.get(r["model"], 0) + bool(r.get("passed"))
+                attempts[r["model"]] = attempts.get(r["model"], 0) + 1
+    return {model: passes[model] / attempts[model] for model in attempts}
 
 
 # whether a failed attempt goes to the frontier model, cheapest checks first.
