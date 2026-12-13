@@ -224,3 +224,4 @@ __marimo__/
 
 # scene files of the refinement runs (large; results.jsonl has the check results)
 results/part2/**/*.mrb
+results/part3/**/*.mrb
