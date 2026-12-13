@@ -150,6 +150,24 @@ def check_33(ctx):
                f"volume rendering not shown in a 3D view (views: {view_ids})")
 
 
+# --- 46: test task added for Step 3 -------------------------------------------
+
+# 46 — Show a label map over a volume
+def check_46(ctx):
+    ct = benchmark_ct(ctx)
+    labels = ctx.node_from_file("vtkMRMLLabelMapVolumeNode", "labelmap.nrrd")
+    if ct is None or labels is None:
+        return
+    if not check_background(ctx, "Red", ct):
+        return
+    composite = by_layout_name("vtkMRMLSliceCompositeNode", "Red")
+    ctx.expect(composite.GetLabelVolumeID() == labels.GetID(),
+               f"Red view label layer is {composite.GetLabelVolumeID()}, "
+               f"expected '{labels.GetName()}' ({labels.GetID()})")
+    ctx.expect(abs(composite.GetLabelOpacity() - 0.6) <= 0.01,
+               f"Red view label opacity {composite.GetLabelOpacity():.2f}, expected 0.6")
+
+
 CHECKS = {
     "26": check_26,
     "27": check_27,
@@ -159,4 +177,5 @@ CHECKS = {
     "31": check_31,
     "32": check_32,
     "33": check_33,
+    "46": check_46,
 }
