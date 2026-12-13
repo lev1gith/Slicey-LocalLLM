@@ -1,6 +1,12 @@
 # Step 4: decides from an attempt's signals whether it failed, and later whether to escalate it.
 # Calls no model.
+from ledger import similar_escalated, failed_verifications, calls_today
+
 ERROR_LIMIT = 3  # passed attempts have a median of 0 errors; calibration will test other values
+MIN_PASS_RATE = 0.2  # below this pass rate with the library, a new skill can't help the model
+MAX_FAILED_VERIFICATIONS = 3  # escalations in a row whose skill didn't help, before stopping for that model
+DAILY_BUDGET = 10  # max number of frontier calls per day
+SIMILAR = 0.6  # word overlap at which two requests count as the same kind
 
 
 # true if the attempt looks failed, from signals only (live use has no check)
@@ -15,6 +21,31 @@ def failed(signals):
     if signals["n_errors"] >= ERROR_LIMIT:
         return True
     return False
+
+
+# whether a failed attempt goes to the frontier model, cheapest checks first.
+# profiles: {model: pass rate with the library} from benchmark runs; a model without one counts as trusted.
+# returns (decision, reason), decision is "ok", "skip" or "escalate"
+def should_escalate(signals, model, request, entries, profiles):
+    if not failed(signals):
+        return ("ok", "didn't fail")
+
+    model_success_rate = profiles.get(model)
+    if model_success_rate is not None and model_success_rate < MIN_PASS_RATE:
+        return ("skip", f"model too weak ({model_success_rate:.0%} pass rate with the library)")
+
+    was_escalated = similar_escalated(request, entries, SIMILAR)
+    if was_escalated:
+        return ("skip", f"already escalated as {was_escalated['id']}")
+
+    failures = failed_verifications(model, entries)
+    if failures >= MAX_FAILED_VERIFICATIONS:
+        return ("skip", f"{failures} escalations in a row didn't help this model")
+
+    if calls_today(entries) >= DAILY_BUDGET:
+        return ("skip", f"frontier-call budget used up ({DAILY_BUDGET} per day)")
+
+    return ("escalate", "failed")
 
 
 # python detector.py [run folders...]: compares failed() with the check results
