@@ -1,3 +1,4 @@
+import os
 import slicer
 
 # Markups and measurement checks (tasks 19-25).
@@ -168,6 +169,48 @@ def check_25(ctx):
                f"table has no TumorMask volume ({volume_mm3:.1f} mm3 / {volume_mm3 / 1000:.4f} cm3)")
 
 
+# --- 44-45: test tasks added for Step 3 ---------------------------------------
+
+# 44 — Measure the distance between two fiducials
+def check_44(ctx):
+    fiducials = ctx.node_from_file("vtkMRMLMarkupsFiducialNode", "fiducials.mrk.json")
+    line = ctx.one_node("vtkMRMLMarkupsLineNode", "Fiducial Distance")
+    if fiducials is None or line is None:
+        return
+    by_label = {fiducials.GetNthControlPointLabel(i): fiducials.GetNthControlPointPosition(i)
+                for i in range(fiducials.GetNumberOfControlPoints())}
+    if not ctx.expect("Anterior" in by_label and "Posterior" in by_label,
+                      f"fiducials have no 'Anterior' and 'Posterior' points (labels: {sorted(by_label)})"):
+        return
+    # the prompt gives the direction: from Anterior to Posterior
+    check_points(ctx, line, [by_label["Anterior"], by_label["Posterior"]])
+
+
+# 45 — Compute the mean intensity of a volume
+def check_45(ctx):
+    if ctx.node_from_file("vtkMRMLScalarVolumeNode", "benchmark_ct.nrrd") is None:
+        return
+    path = ctx.path("outputs/ct_mean.txt")
+    if not ctx.expect(os.path.isfile(path), "no file at outputs/ct_mean.txt"):
+        return
+    with open(path, encoding="utf-8") as f:
+        text = f.read().strip()
+    try:
+        value = float(text)
+    except ValueError:
+        ctx.expect(False, f"ct_mean.txt should hold only a number, found {text[:80]!r}")
+        return
+    # the mean of the fixture file, read into a throwaway scene so the checked scene isn't touched
+    scene = slicer.vtkMRMLScene()
+    node = scene.AddNewNodeByClass("vtkMRMLScalarVolumeNode")
+    storage = scene.AddNewNodeByClass("vtkMRMLVolumeArchetypeStorageNode")
+    storage.SetFileName(ctx.path("benchmark_ct.nrrd"))
+    storage.ReadData(node)
+    expected = float(slicer.util.arrayFromVolume(node).mean())
+    ctx.expect(abs(value - expected) <= 0.5,
+               f"ct_mean.txt says {value}, expected {expected:.2f}")
+
+
 CHECKS = {
     "19": check_19,
     "20": check_20,
@@ -176,4 +219,6 @@ CHECKS = {
     "23": check_23,
     "24": check_24,
     "25": check_25,
+    "44": check_44,
+    "45": check_45,
 }
