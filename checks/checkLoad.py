@@ -219,6 +219,30 @@ def check_08(ctx):
     ctx.expect(ctx.count_data_nodes() == 1, f"expected 1 data node, found {ctx.count_data_nodes()}")
 
 
+# 41 — Load a label map volume
+def check_41(ctx):
+    # a label map node, not a plain scalar volume (loadVolume without labelmap=True gives the latter)
+    labels = ctx.one_node("vtkMRMLLabelMapVolumeNode", "Benchmark Labels")
+    if labels is None:
+        return
+
+    image = labels.GetImageData()
+    if ctx.expect(image is not None, "label map has no image data"):
+        # sizes from the NRRD header of labelmap.nrrd
+        ctx.expect(image.GetDimensions() == (48, 48, 32),
+                   f"wrong dimensions {image.GetDimensions()}")
+
+    storage = labels.GetStorageNode()
+    path = storage.GetFileName() if storage else None
+    ctx.expect(path is not None and os.path.realpath(path)
+               == os.path.realpath(ctx.path("labelmap.nrrd")),
+               f"not loaded from the test file (source: {path})")
+
+    # "Do not load any other data." (label maps count as scalar volumes here)
+    ctx.expect(ctx.count_data_nodes() == 1,
+               f"expected 1 data node, found {ctx.count_data_nodes()}")
+
+
 CHECKS = {
     "01": check_01,
     "02": check_02,
@@ -228,4 +252,5 @@ CHECKS = {
     "06": check_06,
     "07": check_07,
     "08": check_08,
+    "41": check_41,
 }
