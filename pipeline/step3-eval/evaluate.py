@@ -26,6 +26,7 @@ def load_group(folder):
              "output_tokens": (r.get("session_usage") or {}).get("outputTokens")}
             for r in counted]
         score["time"] = time_stats(score["attempts_rows"])
+        score["rate_ci"] = bootstrap_rate(score["tasks"])
 
         model_name = score["model"]
         if model_name in group_result:
@@ -105,16 +106,19 @@ def check_group(label, scores):
 # a, b are two {model: score} dicts
 def compare(a,b):
     result = {"models": {}}
+    all_diffs = []
     for model in sorted(a.keys() & b.keys()):
         common_tasks = a[model]["tasks"].keys() & b[model]["tasks"].keys()
         model_passes_a, model_passes_b = 0, 0
         wins, losses = {}, {}
+        diffs = []
         for task in sorted(common_tasks):
             task_passes_a = a[model]["tasks"][task]["passes"]
             task_passes_b = b[model]["tasks"][task]["passes"]
 
             model_passes_a += task_passes_a
             model_passes_b += task_passes_b
+            diffs.append(task_passes_a - task_passes_b)
 
             if task_passes_a > task_passes_b:
                 wins[task] = (task_passes_a, task_passes_b)
@@ -126,12 +130,15 @@ def compare(a,b):
                                    "delta": model_passes_a - model_passes_b,
                                    "wins": wins, "losses": losses,
                                    "median_s_delta": median_a - median_b if median_a is not None and median_b is not None else None,
-                                   "timeout_rate_delta": a[model]["time"]["timeout_rate"] - b[model]["time"]["timeout_rate"]}
+                                   "timeout_rate_delta": a[model]["time"]["timeout_rate"] - b[model]["time"]["timeout_rate"],
+                                   "delta_ci": bootstrap_delta(diffs)}
+        all_diffs += diffs   # the total's interval pools every shared model's task pairs
 
     total_passes_a = sum(m["passes_a"] for m in result["models"].values())
     total_passes_b = sum(m["passes_b"] for m in result["models"].values())
     result["total"] = {"passes_a": total_passes_a, "passes_b": total_passes_b,
-                       "delta": total_passes_a - total_passes_b}
+                       "delta": total_passes_a - total_passes_b,
+                       "delta_ci": bootstrap_delta(all_diffs)}
     # models only one group has are left out of the totals, so the report can name them
     result["only_a"] = sorted(a.keys() - b.keys())
     result["only_b"] = sorted(b.keys() - a.keys())
@@ -146,36 +153,53 @@ def fmt(x, digits=0, signed=False):
     return f"{x:+.{digits}f}" if signed else f"{x:.{digits}f}"
 
 
+# table cells for the bootstrap intervals: "12–75%" for a rate, "[-1, +14]" and "5%" for a Δ
+def rate_ci_cell(ci):
+    return "–" if ci is None else f"{ci[0]:.0%}–{ci[1]:.0%}"
+
+
+def delta_ci_cells(ci):
+    if ci is None:
+        return "–", "–"
+    low, high, p_not_better = ci
+    return f"[{low:+d}, {high:+d}]", f"{p_not_better:.0%}"
+
+
 # all tables of the report as markdown: one per group, then one per comparison
 def report_markdown(loaded, results):
-    lines = ["# Evaluation report", ""]
+    lines = ["# Evaluation report", "",
+             f"95% intervals are bootstrap intervals ({N_BOOTSTRAP} resamples of tasks, not attempts). "
+             "P(Δ≤0) is the share of resamples in which the first group was not better.", ""]
 
     for label, scores in loaded.items():
         lines += [f"## {label}", "",
-                  "| model | passes | rate | median s | timeout rate | solved at timeout | infra |",
-                  "|---|---|---|---|---|---|---|"]
+                  "| model | passes | rate | 95% CI | median s | timeout rate | solved at timeout | infra |",
+                  "|---|---|---|---|---|---|---|---|"]
         for model, s in sorted(scores.items()):
             t = s["time"]
-            lines.append(f"| {model} | {s['passes']}/{s['attempts']} | {s['rate']:.0%} | {fmt(t['median_s'])} "
-                         f"| {t['timeout_rate']:.0%} | {t['passed_at_timeout']} | {s['infra']} |")
+            lines.append(f"| {model} | {s['passes']}/{s['attempts']} | {s['rate']:.0%} | {rate_ci_cell(s.get('rate_ci'))} "
+                         f"| {fmt(t['median_s'])} | {t['timeout_rate']:.0%} | {t['passed_at_timeout']} | {s['infra']} |")
         total_passes = sum(s["passes"] for s in scores.values())
         total_attempts = sum(s["attempts"] for s in scores.values())
         lines += [f"| **total** | {total_passes}/{total_attempts} | "
-                  f"{total_passes / total_attempts if total_attempts else 0:.0%} | | | | |", ""]
+                  f"{total_passes / total_attempts if total_attempts else 0:.0%} | | | | | |", ""]
 
     for name, r in results.items():
         a, b = name.split(":")
         lines += [f"## {a} vs {b}", "",
                   f"Δ = {a} minus {b}; negative time and timeout differences mean {a} was faster.", "",
-                  f"| model | {a} | {b} | Δ passes | Δ median s | Δ timeout rate | wins ({a} better) | losses |",
-                  "|---|---|---|---|---|---|---|---|"]
+                  f"| model | {a} | {b} | Δ passes | Δ 95% CI | P(Δ≤0) | Δ median s | Δ timeout rate "
+                  f"| wins ({a} better) | losses |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
         for model, m in r["models"].items():
             timeout_delta = fmt(m["timeout_rate_delta"] * 100, signed=True) + " pp"
-            lines.append(f"| {model} | {m['passes_a']} | {m['passes_b']} | {m['delta']:+d} "
+            ci, p = delta_ci_cells(m.get("delta_ci"))
+            lines.append(f"| {model} | {m['passes_a']} | {m['passes_b']} | {m['delta']:+d} | {ci} | {p} "
                          f"| {fmt(m['median_s_delta'], signed=True)} | {timeout_delta} "
                          f"| {', '.join(m['wins']) or '–'} | {', '.join(m['losses']) or '–'} |")
         t = r["total"]
-        lines.append(f"| **total** | {t['passes_a']} | {t['passes_b']} | {t['delta']:+d} | | | | |")
+        ci, p = delta_ci_cells(t.get("delta_ci"))
+        lines.append(f"| **total** | {t['passes_a']} | {t['passes_b']} | {t['delta']:+d} | {ci} | {p} | | | | |")
         if r["only_a"]:
             lines.append(f"\nOnly in {a}, not compared: {', '.join(r['only_a'])}")
         if r["only_b"]:
