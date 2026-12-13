@@ -13,6 +13,7 @@ Result_dir = RUNNER_DIR.parent / "results"
 TASKS_DIR = RUNNER_DIR.parent / "tasks"
 TEST_FILES = RUNNER_DIR.parent / "checks" / "test_files"
 SPLITS_FILE = RUNNER_DIR.parent / "skills" / "splits.json"
+LIBRARY_VERSIONS = RUNNER_DIR.parent / "skills" / "library_version"
 
 def main(model, path, task_ids=None, repeats=1, skills=""):
     path = TASKS_DIR / path
@@ -35,6 +36,7 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
     run_id, run_dir = new_run_dir(model)
     library_hash = skills_hash(skills)
     bench_computer = machine()
+    library_version = skills_version(library_hash)
     scenes_dir = run_dir / "outputs" # worker saves each task's scene here as .mrb
     scenes_dir.mkdir(exist_ok=True)
     print(f"Run {run_id} -> {run_dir}", flush=True)
@@ -84,6 +86,7 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
             record["repeat"] = repeat
             record["skills"] = skills
             record["skills_hash"] = library_hash
+            record["skills_version"] = library_version
             record["machine"] = bench_computer
             record["run_id"] = run_id
             record["model"] = model
@@ -163,6 +166,19 @@ def machine():
     else:
         chip_name = mac_chip
     return f"{hostname}, {chip_name}"
+
+
+# readable name of the library: the library_version folder with the same content hash
+# none without skills or if none matches
+def skills_version(library_hash):
+    if not LIBRARY_VERSIONS.is_dir(): return None
+
+    if library_hash:
+        for version_folder in sorted(LIBRARY_VERSIONS.iterdir()):
+            if version_folder.is_dir() and skills_hash(version_folder) == library_hash:
+                return version_folder.name
+        return None
+    return None
 
 
 def load_json_tasks(path):
