@@ -53,3 +53,19 @@ def similar_escalated(request, entries, threshold=0.6):
             if similarity >= threshold:
                 return entry
     return None
+
+
+# how many of this model's most recent escalations failed verification in a row(a success ends the streak)
+# the detector stops escalating for the model after a few
+def failed_verifications(model, entries):
+    count = 0
+    for entry in reversed(entries):
+        if entry.get("decision") == "escalate" and entry.get("model") == model:
+            verified = entry.get("verified")
+            if verified is None:
+                continue
+            if verified is False:
+                count += 1
+            else:
+                break
+    return count
