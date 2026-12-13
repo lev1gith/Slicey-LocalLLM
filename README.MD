@@ -226,7 +226,7 @@ Each kept round is a new library version (v1, v2, …), tagged in git as `skills
 - **Conditions**, one folder each in `results/part3/<condition>/test_runs/`:
   - `no_skills`;
   - `v1`: the Step 1 library, `--skills skills/library_version/skills-v1`;
-  - `final`: `--skills skills/library_version/skills-final`.
+  - `final_skills`: `--skills skills/library_version/skills-final`.
 
   Later conditions (retrieval, Step 4's skills) are added as new folders.
 - **Models:** qwen, mistral and nemotron in every condition, and Opus as the ceiling. Granite, llama and larger models can be added later as extra runs: each model is compared only with itself, so adding one never changes the others' results.
@@ -243,8 +243,8 @@ This is how the library is meant to keep growing in use. An unknown task here me
    - **the model is strong enough to benefit.** Each model has a profile: its pass rate on tasks the library covers, from its benchmark runs. Below a threshold (20% to start), a skill can't help it, so its failures aren't escalated. In use, the ledger also counts how often a model's escalations fail verification. After repeated failures, it stops escalating for that model. That way a new model with no benchmark runs gets a profile from evidence.
    - **it's new:** no similar request was escalated before;
    - **there are frontier calls left in the frontier-call budget,** e.g. at most N per day. This caps how often the frontier model is called. It isn't the *skills budget* used by retrieval, which caps how many characters of skills go into the local model's prompt.
-3. **Frontier solves it.** The scene is restored to its state before the request, Slicey switches to the frontier model, and the same request is sent again. In live use, this is how the user's task gets done.
-4. **Write a skill.** The frontier model gets the failed local chat, its own working chat and the library, and adds or updates a skill. It goes through the generalization rewrite and the lint, like in Steps 1 and 2.
+3. **Frontier solves it.** In benchmark mode the local model first gets 3 more tries with the library; if it passes 2, the failure was chance and nothing more happens. Otherwise the scene is restored to its state before the request, Slicey switches to the frontier model, and the same request is sent again, **without** the library, so the skill is written from a clean solution. In live use, this is how the user's task gets done.
+4. **Write a skill.** The frontier model gets the failed local chat, its own working chat and the library, and adds or updates exactly one skill. It also names the skill's category: an existing one if it fits, otherwise a new one, since unknown tasks can be new kinds of task. It goes through the generalization rewrite and the lint, like in Steps 1 and 2. The new skill is tried in a copy of the library; `skills/library/` only changes once it's accepted.
 5. **Verify with the local model.** The scene is restored again and the **local model** reruns the request with the new skill. The frontier model passing isn't enough: the skill has to be usable by a small model. It's kept at 2 of 3 passes; otherwise it goes back to the frontier model once, then it's dropped. Benchmark tasks are verified by their check; live requests by the detector, with the user able to object.
 6. **Regression check.** After every few accepted skills, a validation run judged by the gate (the Step 2 rule). A batch that breaks something is removed.
 
@@ -269,7 +269,9 @@ Slicey-LocalLLM/
 │   ├── library_version/   # tagged libraries exported for benchmarking: skills-v1/, skills-final/
 │   └── prompts/           # instructions for the frontier model
 │       ├── draft_skills.md            # build.py: evidence -> draft skills
-│       └── generalization_rewrite.md  # build.py: draft skills -> general skills
+│       ├── refine_skills.md           # refine.py: training failures -> skill edits
+│       ├── escalate_skill.md          # Step 4: failed local chat + frontier chat -> one skill
+│       └── generalization_rewrite.md  # build.py, refine.py, Step 4: draft skills -> general skills
 └── pipeline/              # diagram box(es) each file implements:
     ├── split.py           # Step 1 "Setup"
     ├── library.py         # "Skills library V1": load, render, save skills
@@ -334,32 +336,42 @@ Each table lists the files a step of the diagram uses, in the order they run. A 
 
 #### [Step 4: Unknown tasks](#step-4-unknown-tasks)
 
-| File | Diagram box | What it does |
-|---|---|---|
 Step 4's code is in `pipeline/step4-autoskill/`. Its results go in `results/part4/`.
 
 ```
 pipeline/step4-autoskill/
-├── signals.py      # chat log + record -> numbers: tool calls, errors by kind, error streak, timeout (done)
-├── calibrate.py    # signals for every attempt in given run folders, compared per label and model (done)
-├── detector.py     # attempt -> failed or not; failure + model profile + ledger -> escalate or not
-├── ledger.py       # escalations.jsonl: frontier-call budget, model profiles, no repeat escalations
-├── escalate.py     # restore scene -> frontier redo -> write skill -> lint -> verify with the local model
-├── run_tasks.py    # benchmark mode: new tasks through the runner and their checks
-└── watcher.py      # live mode: loaded into Slicer like slicer_worker.py; adds the "Wrong result" button
+├── signals.py      # chat log + record -> numbers: tool calls, errors by kind, error streak, timeout
+├── calibrate.py    # signals for every attempt in given run folders, compared per label and model
+├── detector.py     # attempt -> failed or not; failure + model profile + ledger -> ok, skip or escalate
+├── ledger.py       # escalations.jsonl: every decision; frontier-call budget, no repeat escalations
+├── escalate.py     # before runs -> frontier redo -> write skill -> lint -> verify with the local model
+├── run_tasks.py    # benchmark mode: new tasks through the runner, the detector and escalate.py
+└── watcher.py      # live mode (not written yet): loaded into Slicer like slicer_worker.py; "Wrong result" button
 
 results/part4/
 ├── calibration/        # calibrate.py's report (calibration.md, calibration.json)
-├── escalations.jsonl   # the ledger: every request, decision, frontier call and outcome
-├── esc-0001/           # one folder per escalation: local run, frontier run, skill prompt and reply, verify runs
-└── regression/         # validation runs after each batch of skills, with gate.json
+├── escalations.jsonl   # the ledger: one line per decision (ok, skip or escalate), with its check result and outcome
+├── requests/           # run_tasks.py's single runs, one per task
+├── esc-0002/           # one folder per escalation, named after its ledger id
+│   ├── before/         #   3 local runs with the library
+│   ├── frontier/       #   the frontier model's run without the library
+│   ├── esc-0002_r1_*   #   skill and rewrite prompts and replies
+│   ├── library/        #   the library copy with the new skill, used by the after runs
+│   ├── after1/ after2/ #   3 local runs per try (the second try is the one revision)
+│   └── skill.json      #   the accepted skill
+└── regression/         # validation runs after each batch of skills, with gate.json (not written yet)
 ```
+
+Every decision gets a ledger id, so only some ids have a folder.
 
 | File | Diagram box | What it does |
 |---|---|---|
 | `signals.py` | the local model fails | Reads one attempt's chat log and record and returns numbers only: calls, Python calls, errors, error kinds (unknown API, syntax, file, other), the longest error streak, `dir()` lookups, whether the last call worked, timeout, time and output tokens. It never sees whether the attempt passed. |
 | `calibrate.py` | — | Computes the signals for every attempt below the given folders, labels each one (passed → ok; failed on an uncovered task → escalate; other failures → suspect) and prints the signals' medians per label and per model. `python pipeline/step4-autoskill/calibrate.py --runs results/part2 --uncovered 16,26,35 --out results/part4/calibration` |
-| `escalate.py`, `ledger.py`, `detector.py`, `run_tasks.py`, `watcher.py` | the frontier model solves it, writes a skill, verify, add to library | Not written yet. They reuse the Step 1 and 2 code: `llm.py` for the frontier calls, the refine reply format, the rewrite, `lint.py` (which must accept escalation ids as `sources`) and `gate.py`. |
+| `detector.py` | is it a failure, is it worth escalating | `failed(signals)` says whether an attempt failed. `should_escalate` then checks, in order: the model's profile (its pass rate with the library, at least 20%), a similar request escalated before, 3 failed verifications in a row for the model, and the daily budget of 10 frontier calls. The thresholds are constants at the top of the file. |
+| `ledger.py` | — | Reads and writes `escalations.jsonl`. Every decision gets an id (`esc-0001`, …) and is updated in place as the escalation goes on. |
+| `escalate.py` | the frontier model solves it, writes a skill, verify, add to library | The escalation of one ledger entry. Writes its result (`not_needed`, `frontier_failed`, `skill_rejected`, `accepted`, `not_verified`, …) into the ledger, and saves an accepted skill into `library/`. Reuses the Step 1 and 2 code: the refine reply format, the rewrite and `lint.py` (which accepts escalation ids as `sources`). |
+| `run_tasks.py` | the local model tries it | Runs each given task once with the library, lets the detector decide, logs the decision with the check result (which the decision doesn't use, so the ledger also shows how good the detector was), and calls `escalate.py` when needed. |
 | `lint.py` | Lint | Same as in Step 1. |
 
 The new skills are tagged per accepted batch, `skills-s4-01`, `skills-s4-02`, …, starting from the library frozen in Step 3.
@@ -438,3 +450,26 @@ If a round is kept, the next round refines from its `train_runs` and is gated ag
 After round 3, two measurement problems were fixed: Claude Code's attribution header made LM Studio reprocess the whole system prompt the first time each kind of task prompt appeared (50–90 s of the 150 s limit), and the first task of each run paid the same cost on a cold cache (now a warm-up request). A hand-written skill, `discover_slicer_api`, was also added.
 
 Round 4 is the first round under the new setup, so round 1's runs were redone with library v2 + `discover_slicer_api`. The new runs are in `round1/train_runs/` and `round1/validation_runs/`; the originals are in `round1/*_old_settings/`. `round1/build/` and `round1/gate.json` are from the original round 1, so the totals in `gate.json` refer to the old runs. Round 4's gate scores the new runs itself(it uses run_gate to score the runs from the folders not gate.json)
+
+### Running Step 4
+
+Never start these while a benchmark runs: they share Slicer and `outputs/`, and an escalation edits `skills/library/`.
+
+**1. Check the detector on finished runs (no Slicer, LM Studio or Claude).** `detector.py` prints how many failures `failed()` catches (recall) and how many of its alarms are real (precision):
+
+```bash
+python pipeline/step4-autoskill/detector.py results/part2
+python pipeline/step4-autoskill/calibrate.py --runs results/part2 --uncovered 16,26,35 --out results/part4/calibration
+```
+
+To tune it, change the constants at the top of `detector.py` (`ERROR_LIMIT`, `MIN_PASS_RATE`, …) and run both again. On all Step 2 runs (1,603 attempts, round 5 included), `failed()` catches 90% of failures with 98% precision.
+
+**2. Run new tasks.** The tasks and their checks must be in `tasks/` and `checks/`. Slicer, LM Studio and Claude Code must be running, as for a benchmark:
+
+```bash
+python pipeline/step4-autoskill/run_tasks.py --model qwen3-5-4b --tasks 51 52 53
+```
+
+`--profiles` sets the runs the model profiles come from (default: `results/part3/final_skills/test_runs`), and `--ledger` sets another ledger file, e.g. for a trial. It prints one line per task and a total, e.g. `3 tasks: 1 ok, 0 skip, 2 escalated (frontier calls 2, accepted 1)`.
+
+**3. Check the result.** Each line of `results/part4/escalations.jsonl` has the decision and its reason, the check result (`passed`), and, for an escalation, the `outcome`, the before and after scores and the skill. An accepted skill is already in `skills/library/`: review it, then commit and tag the batch. Running the same tasks again should not call the frontier model.
