@@ -221,13 +221,18 @@ Each kept round is a new library version (v1, v2, …), tagged in git as `skills
 
 ### Step 3: Evaluation
 
-- Freeze the library. From here on, nothing changes it.
-- Run every model on:
-  - the test split, which hasn't influenced the library at all;
-  - **new tasks written after the freeze**, so they can't have been designed around the skills.
-- Run each task at least 3 times. Local models vary a lot between runs, so report the average and the spread, not a single result.
-- Compare against the same runs **without skills**, and preferably also with generic Slicer documentation of the same length. That shows whether the skills help, or just any extra context does.
-- Report results separately for models whose chats were used to build the library and for models that weren't. The second group shows whether the skills transfer to other models.
+- **The library is frozen** as the git tag `skills-final` (library v2 + `discover_slicer_api`; see [`results/part2/refinement_summary.md`](results/part2/refinement_summary.md)). From here on, nothing changes it.
+- **The test split hasn't influenced the library at all.** Before any test run, it was extended from 8 to 16 tasks with **tasks 41–48, written after the freeze**, so they can't have been designed around the skills. Their checks were tested in Slicer: each fails on an empty scene and on typical near-misses, and passes on a correct scene. Opus without skills passes all 48 attempts (16 tasks × 3).
+- **Conditions**, one folder each in `results/part3/<condition>/test_runs/`:
+  - `no_skills`;
+  - `v1`: the Step 1 library, `--skills skills/library_version/skills-v1`;
+  - `final`: `--skills skills/library_version/skills-final`.
+
+  Later conditions (retrieval, Step 4's skills) are added as new folders.
+- **Models:** qwen, mistral and nemotron in every condition, and Opus as the ceiling. Granite, llama and larger models can be added later as extra runs: each model is compared only with itself, so adding one never changes the others' results.
+- **Each task runs 3 times.** Local models vary a lot between runs, so report the average and the spread, not a single result.
+- **Every record says** which library it used (`skills_hash`, `skills_version`) and on which computer (`machine`). The 150 s timeout depends on hardware, so a model's conditions should all run on the same computer.
+- **Report results separately** for models whose chats were used to build the library and for models that weren't. The second group shows whether the skills transfer to other models.
 
 ### Step 4: Unknown tasks
 
@@ -259,8 +264,9 @@ Slicey-LocalLLM/
 │   ├── run_benchmark.py   # + --skills, --split
 │   └── slicer_worker.py   # + sets skills as custom instructions
 ├── skills/
-│   ├── splits.json        # frozen task split
+│   ├── splits.json        # frozen task split (test extended once, before any test run)
 │   ├── library/           # one .md per skill, e.g. load_data_file_with_slicer_util.md
+│   ├── library_version/   # tagged libraries exported for benchmarking: skills-v1/, skills-final/
 │   └── prompts/           # instructions for the frontier model
 │       ├── draft_skills.md            # build.py: evidence -> draft skills
 │       └── generalization_rewrite.md  # build.py: draft skills -> general skills
@@ -273,7 +279,7 @@ Slicey-LocalLLM/
     ├── build.py           # Step 1 "Evaluate", "drafts skills", "Generalization rewrite"
     ├── refine.py          # Step 2 "edits the skills", "Generalization rewrite", "Version each round"
     ├── gate.py            # Step 2 "keep this round's edits … otherwise revert"
-    ├── evaluate.py        # Step 3 "Run across all the models", "Compare against no skills"
+    ├── step3-eval/evaluate.py  # Step 3 "Compare against no skills": scores and compares finished runs
     ├── metrics.py         # the scores gate.py and evaluate.py compare
     └── step4-autoskill/   # Step 4, the unknown-task loop (see Step 4 below)
 ```
@@ -282,14 +288,15 @@ Slicey-LocalLLM/
 
 | File | Change |
 |---|---|
-| `run_benchmark.py` | `--skills <folder>` picks the skills folder for the run (default: no skills). `--split train\|val\|test` runs only that split's tasks; it can't be combined with `--tasks`. Every result records the skills folder (`skills`). |
+| `run_benchmark.py` | `--skills <folder>` picks the skills folder for the run (default: no skills). `--split train\|val\|test` runs only that split's tasks; it can't be combined with `--tasks`. Every result records the skills folder (`skills`), a hash of the library's content (`skills_hash`, the same wherever the folder is), the matching `skills/library_version/` name (`skills_version`, e.g. `skills-final`), and the computer it ran on (`machine`). |
 | `slicer_worker.py` | Puts the rendered library into Slicey's custom instructions before the prompt, and restores your own instructions afterwards. Every result records the length of the injected text (`skills_chars`). |
 
 **`skills/`: data**
 
 | Path | Contents |
 |---|---|
-| `splits.json` | Which task ids are in training, validation and test. Written once by `split.py` and never changed afterwards. |
+| `splits.json` | Which task ids are in training, validation and test. Written once by `split.py`. Training and validation never changed. The test split was extended once, with tasks 41–48 on 2026-12-13, before any test run (the `extended` field). Tasks 49 and 50 are realistic requests without checks, kept for Step 4 and not in any split. |
+| `library_version/` | Copies of tagged libraries (`skills-v1/`, `skills-final/`), exported with `git archive <tag> skills/library \| tar -x -C skills/library_version/<tag> --strip-components=2`. Benchmarks point `--skills` here, so `skills/library/` can keep changing. Never edit them: `skills_hash` would no longer match the tag. |
 | `library/` | The skills, one Markdown file each. A short header gives the `name`, a one-line `description`, the `category` and the training tasks it came from (`sources`). The body is the recipe itself. The library is versioned with git tags (`skills-v1`, `skills-v2`, …), so any result can be traced back to the exact library it ran with. |
 | `prompts/` | The instructions given to the frontier model, with placeholders the pipeline fills in. `build.py` uses `draft_skills.md` and `generalization_rewrite.md`; refinement will get its own. Keeping them as files means they're versioned and can be reviewed like the skills. |
 
@@ -322,7 +329,7 @@ Each table lists the files a step of the diagram uses, in the order they run. A 
 
 | File | Diagram box | What it does |
 |---|---|---|
-| `evaluate.py` | Freeze the library, Run across all the models, Compare against no skills | Runs every model on the test split and the new tasks, with no skills, with generic docs and with the frozen library, each at least 3 times. |
+| `step3-eval/evaluate.py` | Compare against no skills | Scores finished runs; it never starts one, so it can score any benchmark. Each `--group LABEL FOLDER` is a condition (one run per model); `--compare A:B` gives, per model and in total, A's passes minus B's, which tasks got better or worse, and the time and timeout differences. Warns about infra errors, missing attempts and groups that mixed libraries. Writes `report.md` and `report.json` with `--out`. The runs themselves are started with `run_benchmark.py`. |
 | `metrics.py` | Compare against no skills | Same as in Step 2, for the final results. |
 
 #### [Step 4: Unknown tasks](#step-4-unknown-tasks)
