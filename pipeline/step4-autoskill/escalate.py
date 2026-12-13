@@ -13,7 +13,7 @@ from build import (ROOT, RESULTS_DIR, PROMPTS_DIR, REWRITE_TEMPLATE, MAX_ROUNDS,
 from refine_round import find_runs
 from refine import parse_actions, lint_changes, rewrite_feedback
 from metrics import load_run, split_infra
-from library import load_library, render
+from library import load_library, render, save_skill, SKILLS_PATH
 
 
 # runs one task with the benchmark runner and moves the new run folder into dest; returns its path.
@@ -110,3 +110,17 @@ def write_skill(request, local_chat, frontier_chat, esc_id, category, build_dir,
             print(f"   failed lint: {skill['name']}: {problem}")
         feedback = lint_feedback(failed)
     return None
+
+
+# the library the "after" runs use: a copy of base plus the new or updated skill, in esc_dir/library.
+# skills/library itself is never changed here. Returns the folder.
+def candidate_library(skill, esc_dir, base=SKILLS_PATH):
+    dest = Path(esc_dir) / "library"
+    # a revision starts from a clean copy, so a renamed skill of the first try doesn't stay in it
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    for path in Path(base).glob("*.md"):
+        shutil.copy2(path, dest / path.name)
+    save_skill(skill, folder=dest)   # an update overwrites the copied file of the same name
+    return dest
