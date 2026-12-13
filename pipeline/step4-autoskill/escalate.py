@@ -68,12 +68,15 @@ def pick_chat(run_dir, passed):
 
 # one new or updated skill from the failed local chat and the frontier's chat: draft, generalization
 # rewrite, lint, with a redraft if lint rejects it. Returns the skill unsaved, or None.
-# revision: what went wrong in the "after" runs of the previous try, for the second try
-def write_skill(request, local_chat, frontier_chat, esc_id, category, build_dir, revision=""):
+# revision: what went wrong in the "after" runs of the previous try, for the second try.
+# Claude names the category of a new skill, from the existing ones or a new one
+def write_skill(request, local_chat, frontier_chat, esc_id, build_dir, revision=""):
     build_dir = Path(build_dir)
     build_dir.mkdir(parents=True, exist_ok=True)
     library = load_library()
+    categories = ", ".join(sorted({skill["category"] for skill in library.values()}))
     base = ((PROMPTS_DIR / "escalate_skill.md").read_text(encoding="utf-8")
+            .replace("{CATEGORIES}", categories)
             .replace("{REQUEST}", request)
             .replace("{LOCAL_CHAT}", local_chat)
             .replace("{FRONTIER_CHAT}", frontier_chat)
@@ -87,7 +90,7 @@ def write_skill(request, local_chat, frontier_chat, esc_id, category, build_dir,
     for round_no in range(1, MAX_ROUNDS + 1):
         label = f"{esc_id}_r{round_no}"
         prompt = base.replace("{LINT_FEEDBACK}", feedback)
-        changes = parse_actions(call_claude(build_dir, f"{label}_skill", prompt), category, library)
+        changes = parse_actions(call_claude(build_dir, f"{label}_skill", prompt), None, library)
         # the prompt asks for exactly one change; keep the first add/update if it sent more
         edits = [c for c in changes if c["action"] != "remove"][:1]
         if not edits:
@@ -98,7 +101,7 @@ def write_skill(request, local_chat, frontier_chat, esc_id, category, build_dir,
         rewrite_prompt = (rewrite_template
                           .replace("{LINT_FEEDBACK}", rewrite_feedback(failed) if round_no > 1 else "")
                           .replace("{SKILLS}", json.dumps(shown, indent=2, ensure_ascii=False)))
-        rewritten = parse_skills(call_claude(build_dir, f"{label}_rewrite", rewrite_prompt), category)
+        rewritten = parse_skills(call_claude(build_dir, f"{label}_rewrite", rewrite_prompt), edits[0]["category"])
         rewritten = keep_draft_identity(rewritten, edits)
         if not rewritten:
             print(f"   round {round_no}: the rewrite returned no usable skill")
@@ -151,8 +154,7 @@ def revision_feedback(skill, after, failed_chat):
 # escalates one ledger entry the detector marked "escalate" (needs id, model, task_id, request):
 # before runs -> frontier redo -> skill -> after runs, with one revision. Writes the outcome to the
 # ledger and returns the entry. An accepted skill is saved into skills/library.
-# category: the category a new skill gets
-def escalate(entry, category, ledger_file=LEDGER_FILE):
+def escalate(entry, ledger_file=LEDGER_FILE):
     esc_id, model, task_id = entry["id"], entry["model"], entry["task_id"]
     esc_dir = RESULTS_DIR / "part4" / esc_id
 
@@ -179,7 +181,7 @@ def escalate(entry, category, ledger_file=LEDGER_FILE):
 
         revision, tries = "", []
         for attempt in range(1, MAX_TRIES + 1):
-            skill = write_skill(entry["request"], local_chat, frontier_chat, esc_id, category, esc_dir, revision)
+            skill = write_skill(entry["request"], local_chat, frontier_chat, esc_id, esc_dir, revision)
             if skill is None:
                 return finish(outcome="skill_rejected", tries=tries)
             library = candidate_library(skill, esc_dir)

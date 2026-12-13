@@ -56,6 +56,7 @@ SKILL_FIELDS = ("description", "sources", "reason", "body")   # needed by update
 # Claude's reply (a JSON list of changes) -> checked change dicts; anything malformed
 # is skipped with a message. update/remove must name an existing skill, add a new one.
 # An update keeps the skill's own category and merges its sources with the new ones.
+# category None: an add takes the category from the reply (Step 4 escalations)
 def parse_actions(reply, category, library):
     text = reply.strip()
     text = re.sub(r"^```(?:json)?\s*\n", "", text)   # fences, in case Claude added them anyway
@@ -109,7 +110,11 @@ def parse_actions(reply, category, library):
             skill_category = library[name]["category"]
             sources = sorted(set(library[name]["sources"]) | set(sources))
         else:
-            skill_category = category
+            skill_category = category or str(item.get("category", "")).strip()
+            # written into the skill's header line, so a ':' or line break would break parse_skill
+            if not NAME_OK.match(skill_category):
+                print(f"   skipped add {name}: category {skill_category!r} is not snake_case")
+                continue
 
         changes.append({
             "action": action,

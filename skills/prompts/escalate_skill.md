@@ -67,6 +67,7 @@ Fields:
 
 - `name`: snake_case, also used as the file name;
 - `description`: one line, saying when the skill applies;
+- `category`: the kind of task the skill is for. Use one of the existing categories ({CATEGORIES}) if the skill fits one; otherwise a new short snake_case word for the new kind of task. For an update, the skill keeps its category, so this is ignored;
 - `sources`: `["{ESCALATION_ID}"]`;
 - `reason`: one sentence on what the small model was missing and how this change gives it;
 - `body`: the skill itself, in Markdown.
@@ -78,6 +79,7 @@ Example of the format (the content is only an illustration):
     "action": "add",
     "name": "find_nodes_by_class",
     "description": "How to find existing nodes of one type in the scene",
+    "category": "scene",
     "sources": ["{ESCALATION_ID}"],
     "reason": "The small model didn't know how to list nodes of a class and guessed a function that doesn't exist.",
     "body": "Use `slicer.util.getNodesByClass('vtkMRMLModelNode')` to get a list of all nodes of a class. Check the length of the list before using an element: an empty list means no such node exists yet.\n\n```python\nnodes = slicer.util.getNodesByClass('vtkMRMLModelNode')\nprint(len(nodes), [n.GetName() for n in nodes])\n```"
