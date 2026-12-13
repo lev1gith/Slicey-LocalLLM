@@ -32,6 +32,22 @@ def append(entry, ledger_file=LEDGER_FILE):
     return entry
 
 
+# changes one entry in place (eg verified after the verify runs) and rewrites the file
+# KeyError if the id isn't in the ledger
+def update(entry_id, fields, ledger_file=LEDGER_FILE):
+    entries = load_ledger(ledger_file)
+    matches = [entry for entry in entries if entry.get("id") == entry_id]
+    if not matches:
+        raise KeyError(f"no ledger entry {entry_id}")
+    matches[0].update(fields)
+
+    # write a temporary file and swap it in, so a crash can't leave a half-written ledger
+    tmp = Path(ledger_file).with_suffix(".tmp")
+    tmp.write_text("".join(json.dumps(entry) + "\n" for entry in entries), encoding="utf-8")
+    tmp.replace(ledger_file)
+    return matches[0]
+
+
 # number of frontier calls made today, for the frontier call budget
 def calls_today(entries):
     today = date.today().isoformat()
