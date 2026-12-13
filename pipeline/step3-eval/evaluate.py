@@ -2,12 +2,13 @@ from pathlib import Path
 import sys
 import statistics
 import json
+import random
 PIPELINE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PIPELINE_DIR))   # metrics.py lives in pipeline/
+N_BOOTSTRAP = 2000 # resamples per interval, more is slower
 from metrics import load_run, run_score, split_infra
 
 # a group is just a collection of model runs with a certain condition, eg group a: used final skills library fully loaded, group b: used initial library
-
 # returns: {model: score} for a group
 def load_group(folder):
     group_result = {}
@@ -47,6 +48,22 @@ def time_stats(rows):
     return {"median_s": median_s, "mean_s": mean_s,
             "timeout_rate": timeout_rate, "passed_at_timeout": passed_at_timeout}
 
+
+# resamples tasks, not attempts: a task's repeats are correlated, so resampling attempts would make the interval too narrow
+def bootstrap_rate(tasks):
+    if not tasks: return None
+    rng = random.Random(0)
+    ids = list(tasks)
+    rates = []
+
+    for _ in range(N_BOOTSTRAP):
+        draw = rng.choices(ids, k=len(ids))
+        passes = sum(tasks[t]["passes"] for t in draw)
+        attempts = sum(tasks[t]["attempts"] for t in draw)
+        rates.append(passes / attempts)
+
+    rates.sort()
+    return rates[int(0.025 * N_BOOTSTRAP)], rates[int(0.975 * N_BOOTSTRAP) - 1]
 
 
 # print a warning for anything that makes the group unfair to compare:
