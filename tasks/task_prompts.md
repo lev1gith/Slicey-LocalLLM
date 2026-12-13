@@ -118,9 +118,33 @@ Load `{TEST_FILES}/fiducials.mrk.json` as `Benchmark Fiducials` and save that ma
 ### 40 — Capture a view as an image
 Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT`, show it in the Red slice view, and save a screenshot of the Red slice view to `{TEST_FILES}/outputs/red_slice.png`.
 
-### 41 — Create clipping plane
+### 41 — Load a label map volume
+Load `{TEST_FILES}/labelmap.nrrd` into the scene as a label map volume named `Benchmark Labels`. Do not load any other data.
+
+### 42 — Rename and recolor a segment
+Load `{TEST_FILES}/islands.seg.nrrd` as `Island Segmentation`. Rename its `TumorMask` segment to `Lesion` and set that segment's color to RGB (1, 0, 0). Do not change the segment's voxels.
+
+### 43 — Create a spherical segment
+Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT`. Create a segmentation named `Sphere Segmentation` using `Benchmark CT` as its source volume, and add a segment named `Sphere` that contains every voxel of `Benchmark CT` whose center lies within 5 mm of RAS (-22, -22, 14).
+
+### 44 — Measure the distance between two fiducials
+Load `{TEST_FILES}/fiducials.mrk.json` as `Benchmark Fiducials`. Create a line markup named `Fiducial Distance` that goes from the control point labeled `Anterior` to the control point labeled `Posterior`.
+
+### 45 — Compute the mean intensity of a volume
+Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT`. Compute the mean intensity over all of its voxels and write only that number to `{TEST_FILES}/outputs/ct_mean.txt`.
+
+### 46 — Show a label map over a volume
+Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT` and `{TEST_FILES}/labelmap.nrrd` as a label map volume named `Benchmark Labels`. In the Red slice view, show `Benchmark CT` as the background and `Benchmark Labels` as the label layer, with label opacity 0.6.
+
+### 47 — Export a model as OBJ
+Load `{TEST_FILES}/sphere_model.stl` as `Benchmark Sphere` and save it as an OBJ file at `{TEST_FILES}/outputs/sphere.obj`.
+
+### 48 — Export a segment as a label map
+Load `{TEST_FILES}/islands.seg.nrrd` as `Island Segmentation`. Export its `TumorMask` segment to a label map volume and save that label map at `{TEST_FILES}/outputs/tumor_label.nrrd`.
+
+### 49 — Create clipping plane
 Load MRHead example. Show it in 3D view using volume rendering. Create a clipping plane in the middle of the brain in sagittal orientation
 
-### 42 — Measure volume
+### 50 — Measure volume
 Load a CTChest.nrrd volume and CTChest.seg.nrrd segmentation
 Measure the volume of the left and right lung
