@@ -30,3 +30,26 @@ def append(entry, ledger_file=LEDGER_FILE):
         ledger.write(json.dumps(entry) + "\n")
 
     return entry
+
+
+# number of frontier calls made today, for the frontier call budget
+def calls_today(entries):
+    today = date.today().isoformat()
+    return sum(1 for entry in entries
+               if entry.get("frontier_called") and entry.get("time", "").startswith(today))
+
+
+# an earlier escalated request similar to this one(word overlap >= threshold), or None
+# stops the same kind of requests from being escalated twice
+def similar_escalated(request, entries, threshold=0.6):
+    words = set(tokenize(request))
+    for entry in entries:
+        if entry.get("decision") == "escalate":
+            other = set(tokenize(entry.get("request", "")))
+
+            if not words | other:
+                continue
+            similarity = len(words & other) / len(words | other)
+            if similarity >= threshold:
+                return entry
+    return None
