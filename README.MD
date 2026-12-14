@@ -451,6 +451,33 @@ After round 3, two measurement problems were fixed: Claude Code's attribution he
 
 Round 4 is the first round under the new setup, so round 1's runs were redone with library v2 + `discover_slicer_api`. The new runs are in `round1/train_runs/` and `round1/validation_runs/`; the originals are in `round1/*_old_settings/`. `round1/build/` and `round1/gate.json` are from the original round 1, so the totals in `gate.json` refer to the old runs. Round 4's gate scores the new runs itself(it uses run_gate to score the runs from the folders not gate.json)
 
+### Running Step 3
+
+**1. Run each condition**, one run per model, on the test split. A run is written to the top of `results/`; check it, then move it into its condition's folder:
+
+```bash
+python runner/run_benchmark.py --model qwen3-5-4b --split test --repeats 3 --skills skills/library_version/skills-final
+python runner/run_benchmark.py --model qwen3-5-4b --split test --repeats 3
+mv results/qwen3-5-4b_<timestamp> results/part3/final_skills/test_runs/
+```
+
+The first command is the `final_skills` condition, the second (no `--skills`) is `no_skills`.
+
+**2. Score and compare.** `evaluate.py` only reads finished runs, so it needs neither Slicer nor LM Studio:
+
+```bash
+python pipeline/step3-eval/evaluate.py \
+  --group no_skills    results/part3/no_skills/test_runs \
+  --group final_skills results/part3/final_skills/test_runs \
+  --compare final_skills:no_skills --out results/part3/report
+```
+
+- `--group LABEL FOLDER`: a condition. You choose the label; the folder holds one run per model. Repeat it for each condition.
+- `--compare A:B`: A minus B, per model and in total. It can be repeated. Without it, every group is compared with the first.
+- `--out`: writes `report.md` and `report.json`. Without it, the report is only printed.
+
+Models that are in only one group are listed but not compared.
+
 ### Running Step 4
 
 Never start these while a benchmark runs: they share Slicer and `outputs/`, and an escalation edits `skills/library/`.
