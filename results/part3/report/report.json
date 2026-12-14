@@ -1,0 +1,3926 @@
+{
+ "groups": {
+  "no_skills": {
+   "Opus 5.5": {
+    "run_id": "Opus 5.5_2026-12-13T16-25-54",
+    "model": "Opus 5.5",
+    "passes": 48,
+    "attempts": 48,
+    "rate": 1.0,
+    "repeat_min": 1.0,
+    "repeat_max": 1.0,
+    "infra": 0,
+    "tasks": {
+     "07": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "08": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "09": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "11": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "21": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "29": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "30": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "37": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "41": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "42": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "43": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "44": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "45": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "46": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "47": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "48": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     }
+    },
+    "skills": [
+     0
+    ],
+    "attempts_rows": [
+     {
+      "task": "07",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 12.12,
+      "passed_at_timeout": null,
+      "output_tokens": 1300
+     },
+     {
+      "task": "08",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 4.38,
+      "passed_at_timeout": null,
+      "output_tokens": 305
+     },
+     {
+      "task": "09",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 8.14,
+      "passed_at_timeout": null,
+      "output_tokens": 764
+     },
+     {
+      "task": "11",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 7.78,
+      "passed_at_timeout": null,
+      "output_tokens": 688
+     },
+     {
+      "task": "21",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 5.01,
+      "passed_at_timeout": null,
+      "output_tokens": 402
+     },
+     {
+      "task": "29",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 5.97,
+      "passed_at_timeout": null,
+      "output_tokens": 489
+     },
+     {
+      "task": "30",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 4.81,
+      "passed_at_timeout": null,
+      "output_tokens": 386
+     },
+     {
+      "task": "37",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 5.94,
+      "passed_at_timeout": null,
+      "output_tokens": 524
+     },
+     {
+      "task": "41",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 4.67,
+      "passed_at_timeout": null,
+      "output_tokens": 348
+     },
+     {
+      "task": "42",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 11.2,
+      "passed_at_timeout": null,
+      "output_tokens": 1006
+     },
+     {
+      "task": "43",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 14.54,
+      "passed_at_timeout": null,
+      "output_tokens": 1484
+     },
+     {
+      "task": "44",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 8.65,
+      "passed_at_timeout": null,
+      "output_tokens": 754
+     },
+     {
+      "task": "45",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 6.77,
+      "passed_at_timeout": null,
+      "output_tokens": 501
+     },
+     {
+      "task": "46",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 6.7,
+      "passed_at_timeout": null,
+      "output_tokens": 690
+     },
+     {
+      "task": "47",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 5.5,
+      "passed_at_timeout": null,
+      "output_tokens": 505
+     },
+     {
+      "task": "48",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 13.25,
+      "passed_at_timeout": null,
+      "output_tokens": 1305
+     },
+     {
+      "task": "07",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 12.35,
+      "passed_at_timeout": null,
+      "output_tokens": 1278
+     },
+     {
+      "task": "08",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 3.8,
+      "passed_at_timeout": null,
+      "output_tokens": 231
+     },
+     {
+      "task": "09",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 8.51,
+      "passed_at_timeout": null,
+      "output_tokens": 789
+     },
+     {
+      "task": "11",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 7.18,
+      "passed_at_timeout": null,
+      "output_tokens": 654
+     },
+     {
+      "task": "21",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 5.04,
+      "passed_at_timeout": null,
+      "output_tokens": 411
+     },
+     {
+      "task": "29",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 6.16,
+      "passed_at_timeout": null,
+      "output_tokens": 494
+     },
+     {
+      "task": "30",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 4.71,
+      "passed_at_timeout": null,
+      "output_tokens": 348
+     },
+     {
+      "task": "37",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 6.24,
+      "passed_at_timeout": null,
+      "output_tokens": 542
+     },
+     {
+      "task": "41",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 4.95,
+      "passed_at_timeout": null,
+      "output_tokens": 389
+     },
+     {
+      "task": "42",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 13.3,
+      "passed_at_timeout": null,
+      "output_tokens": 1236
+     },
+     {
+      "task": "43",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 14.39,
+      "passed_at_timeout": null,
+      "output_tokens": 1412
+     },
+     {
+      "task": "44",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 7.08,
+      "passed_at_timeout": null,
+      "output_tokens": 658
+     },
+     {
+      "task": "45",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 6.58,
+      "passed_at_timeout": null,
+      "output_tokens": 499
+     },
+     {
+      "task": "46",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 7.13,
+      "passed_at_timeout": null,
+      "output_tokens": 676
+     },
+     {
+      "task": "47",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 6.2,
+      "passed_at_timeout": null,
+      "output_tokens": 497
+     },
+     {
+      "task": "48",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 13.26,
+      "passed_at_timeout": null,
+      "output_tokens": 1334
+     },
+     {
+      "task": "07",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 12.81,
+      "passed_at_timeout": null,
+      "output_tokens": 1211
+     },
+     {
+      "task": "08",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 4.03,
+      "passed_at_timeout": null,
+      "output_tokens": 277
+     },
+     {
+      "task": "09",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 11.48,
+      "passed_at_timeout": null,
+      "output_tokens": 1113
+     },
+     {
+      "task": "11",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 7.92,
+      "passed_at_timeout": null,
+      "output_tokens": 685
+     },
+     {
+      "task": "21",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 8.68,
+      "passed_at_timeout": null,
+      "output_tokens": 778
+     },
+     {
+      "task": "29",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 6.23,
+      "passed_at_timeout": null,
+      "output_tokens": 536
+     },
+     {
+      "task": "30",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 5.63,
+      "passed_at_timeout": null,
+      "output_tokens": 449
+     },
+     {
+      "task": "37",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 6.23,
+      "passed_at_timeout": null,
+      "output_tokens": 520
+     },
+     {
+      "task": "41",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 4.98,
+      "passed_at_timeout": null,
+      "output_tokens": 406
+     },
+     {
+      "task": "42",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 13.42,
+      "passed_at_timeout": null,
+      "output_tokens": 1232
+     },
+     {
+      "task": "43",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 13.28,
+      "passed_at_timeout": null,
+      "output_tokens": 1293
+     },
+     {
+      "task": "44",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 7.01,
+      "passed_at_timeout": null,
+      "output_tokens": 651
+     },
+     {
+      "task": "45",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 6.11,
+      "passed_at_timeout": null,
+      "output_tokens": 494
+     },
+     {
+      "task": "46",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 6.98,
+      "passed_at_timeout": null,
+      "output_tokens": 694
+     },
+     {
+      "task": "47",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 5.4,
+      "passed_at_timeout": null,
+      "output_tokens": 461
+     },
+     {
+      "task": "48",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 12.53,
+      "passed_at_timeout": null,
+      "output_tokens": 1290
+     }
+    ],
+    "time": {
+     "median_s": 6.875,
+     "mean_s": 8.021458333333333,
+     "timeout_rate": 0.0,
+     "passed_at_timeout": 0
+    },
+    "rate_ci": [
+     1.0,
+     1.0
+    ]
+   },
+   "mistralai/ministral-3-3b": {
+    "run_id": "mistralai_ministral-3-3b_2026-12-14T02-03-24",
+    "model": "mistralai/ministral-3-3b",
+    "passes": 0,
+    "attempts": 48,
+    "rate": 0.0,
+    "repeat_min": 0.0,
+    "repeat_max": 0.0,
+    "infra": 0,
+    "tasks": {
+     "07": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "08": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "09": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "11": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "21": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "29": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "30": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "37": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "41": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "42": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "43": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "44": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "45": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "46": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "47": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "48": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     }
+    },
+    "skills": [
+     0
+    ],
+    "attempts_rows": [
+     {
+      "task": "07",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.08,
+      "passed_at_timeout": false,
+      "output_tokens": 2064
+     },
+     {
+      "task": "08",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.06,
+      "passed_at_timeout": false,
+      "output_tokens": 1903
+     },
+     {
+      "task": "09",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 70.29,
+      "passed_at_timeout": null,
+      "output_tokens": 1048
+     },
+     {
+      "task": "11",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 148.3,
+      "passed_at_timeout": null,
+      "output_tokens": 2061
+     },
+     {
+      "task": "21",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.32,
+      "passed_at_timeout": false,
+      "output_tokens": 1777
+     },
+     {
+      "task": "29",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.91,
+      "passed_at_timeout": false,
+      "output_tokens": 1860
+     },
+     {
+      "task": "30",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 119.5,
+      "passed_at_timeout": null,
+      "output_tokens": 1628
+     },
+     {
+      "task": "37",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.61,
+      "passed_at_timeout": false,
+      "output_tokens": 1841
+     },
+     {
+      "task": "41",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.85,
+      "passed_at_timeout": false,
+      "output_tokens": 1701
+     },
+     {
+      "task": "42",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.08,
+      "passed_at_timeout": false,
+      "output_tokens": 2100
+     },
+     {
+      "task": "43",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.03,
+      "passed_at_timeout": false,
+      "output_tokens": 1849
+     },
+     {
+      "task": "44",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.91,
+      "passed_at_timeout": false,
+      "output_tokens": 1371
+     },
+     {
+      "task": "45",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.31,
+      "passed_at_timeout": false,
+      "output_tokens": 1872
+     },
+     {
+      "task": "46",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 153.44,
+      "passed_at_timeout": false,
+      "output_tokens": 1966
+     },
+     {
+      "task": "47",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.95,
+      "passed_at_timeout": false,
+      "output_tokens": 1502
+     },
+     {
+      "task": "48",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.47,
+      "passed_at_timeout": false,
+      "output_tokens": 1797
+     },
+     {
+      "task": "07",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.86,
+      "passed_at_timeout": false,
+      "output_tokens": 1951
+     },
+     {
+      "task": "08",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 136.81,
+      "passed_at_timeout": null,
+      "output_tokens": 1814
+     },
+     {
+      "task": "09",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.29,
+      "passed_at_timeout": false,
+      "output_tokens": 1869
+     },
+     {
+      "task": "11",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.82,
+      "passed_at_timeout": false,
+      "output_tokens": 1972
+     },
+     {
+      "task": "21",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.94,
+      "passed_at_timeout": false,
+      "output_tokens": 1822
+     },
+     {
+      "task": "29",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.16,
+      "passed_at_timeout": false,
+      "output_tokens": 1673
+     },
+     {
+      "task": "30",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.72,
+      "passed_at_timeout": false,
+      "output_tokens": 1719
+     },
+     {
+      "task": "37",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.14,
+      "passed_at_timeout": false,
+      "output_tokens": 2016
+     },
+     {
+      "task": "41",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.41,
+      "passed_at_timeout": false,
+      "output_tokens": 1811
+     },
+     {
+      "task": "42",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.98,
+      "passed_at_timeout": false,
+      "output_tokens": 2060
+     },
+     {
+      "task": "43",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.92,
+      "passed_at_timeout": false,
+      "output_tokens": 1708
+     },
+     {
+      "task": "44",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.68,
+      "passed_at_timeout": false,
+      "output_tokens": 1901
+     },
+     {
+      "task": "45",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.05,
+      "passed_at_timeout": false,
+      "output_tokens": 1336
+     },
+     {
+      "task": "46",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.61,
+      "passed_at_timeout": false,
+      "output_tokens": 2076
+     },
+     {
+      "task": "47",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.31,
+      "passed_at_timeout": false,
+      "output_tokens": 1581
+     },
+     {
+      "task": "48",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.02,
+      "passed_at_timeout": false,
+      "output_tokens": 2156
+     },
+     {
+      "task": "07",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.01,
+      "passed_at_timeout": false,
+      "output_tokens": 1388
+     },
+     {
+      "task": "08",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.3,
+      "passed_at_timeout": false,
+      "output_tokens": 1994
+     },
+     {
+      "task": "09",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.96,
+      "passed_at_timeout": false,
+      "output_tokens": 1617
+     },
+     {
+      "task": "11",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.69,
+      "passed_at_timeout": false,
+      "output_tokens": 1913
+     },
+     {
+      "task": "21",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.66,
+      "passed_at_timeout": false,
+      "output_tokens": 1681
+     },
+     {
+      "task": "29",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 154.09,
+      "passed_at_timeout": false,
+      "output_tokens": 2173
+     },
+     {
+      "task": "30",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.74,
+      "passed_at_timeout": false,
+      "output_tokens": 2019
+     },
+     {
+      "task": "37",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.72,
+      "passed_at_timeout": false,
+      "output_tokens": 2086
+     },
+     {
+      "task": "41",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.38,
+      "passed_at_timeout": false,
+      "output_tokens": 1690
+     },
+     {
+      "task": "42",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.4,
+      "passed_at_timeout": false,
+      "output_tokens": 1586
+     },
+     {
+      "task": "43",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.01,
+      "passed_at_timeout": false,
+      "output_tokens": 1562
+     },
+     {
+      "task": "44",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.97,
+      "passed_at_timeout": false,
+      "output_tokens": 2172
+     },
+     {
+      "task": "45",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.71,
+      "passed_at_timeout": false,
+      "output_tokens": 1738
+     },
+     {
+      "task": "46",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.44,
+      "passed_at_timeout": false,
+      "output_tokens": 2021
+     },
+     {
+      "task": "47",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.33,
+      "passed_at_timeout": false,
+      "output_tokens": 1736
+     },
+     {
+      "task": "48",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.52,
+      "passed_at_timeout": false,
+      "output_tokens": 1790
+     }
+    ],
+    "time": {
+     "median_s": 151.425,
+     "mean_s": 148.9325,
+     "timeout_rate": 0.9166666666666666,
+     "passed_at_timeout": 0
+    },
+    "rate_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "nvidia/nemotron-3-nano-4b": {
+    "run_id": "nvidia_nemotron-3-nano-4b_2026-12-14T00-08-20",
+    "model": "nvidia/nemotron-3-nano-4b",
+    "passes": 0,
+    "attempts": 48,
+    "rate": 0.0,
+    "repeat_min": 0.0,
+    "repeat_max": 0.0,
+    "infra": 0,
+    "tasks": {
+     "07": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "08": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "09": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "11": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "21": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "29": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "30": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "37": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "41": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "42": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "43": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "44": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "45": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "46": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "47": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "48": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     }
+    },
+    "skills": [
+     0
+    ],
+    "attempts_rows": [
+     {
+      "task": "07",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 54.98,
+      "passed_at_timeout": null,
+      "output_tokens": 513
+     },
+     {
+      "task": "08",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.92,
+      "passed_at_timeout": false,
+      "output_tokens": 1225
+     },
+     {
+      "task": "09",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.99,
+      "passed_at_timeout": false,
+      "output_tokens": 1251
+     },
+     {
+      "task": "11",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.09,
+      "passed_at_timeout": false,
+      "output_tokens": 1072
+     },
+     {
+      "task": "21",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.95,
+      "passed_at_timeout": false,
+      "output_tokens": 1380
+     },
+     {
+      "task": "29",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.98,
+      "passed_at_timeout": false,
+      "output_tokens": 1150
+     },
+     {
+      "task": "30",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.85,
+      "passed_at_timeout": false,
+      "output_tokens": 2409
+     },
+     {
+      "task": "37",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.1,
+      "passed_at_timeout": false,
+      "output_tokens": 1512
+     },
+     {
+      "task": "41",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.32,
+      "passed_at_timeout": false,
+      "output_tokens": 797
+     },
+     {
+      "task": "42",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.71,
+      "passed_at_timeout": false,
+      "output_tokens": 1702
+     },
+     {
+      "task": "43",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.0,
+      "passed_at_timeout": false,
+      "output_tokens": 186
+     },
+     {
+      "task": "44",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.09,
+      "passed_at_timeout": false,
+      "output_tokens": 1298
+     },
+     {
+      "task": "45",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.83,
+      "passed_at_timeout": false,
+      "output_tokens": 1814
+     },
+     {
+      "task": "46",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.89,
+      "passed_at_timeout": false,
+      "output_tokens": 843
+     },
+     {
+      "task": "47",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.36,
+      "passed_at_timeout": false,
+      "output_tokens": 739
+     },
+     {
+      "task": "48",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.77,
+      "passed_at_timeout": false,
+      "output_tokens": 0
+     },
+     {
+      "task": "07",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 138.33,
+      "passed_at_timeout": null,
+      "output_tokens": 1491
+     },
+     {
+      "task": "08",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.64,
+      "passed_at_timeout": false,
+      "output_tokens": 1532
+     },
+     {
+      "task": "09",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.02,
+      "passed_at_timeout": false,
+      "output_tokens": 1538
+     },
+     {
+      "task": "11",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.97,
+      "passed_at_timeout": false,
+      "output_tokens": 1714
+     },
+     {
+      "task": "21",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 142.67,
+      "passed_at_timeout": null,
+      "output_tokens": 1700
+     },
+     {
+      "task": "29",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 116.58,
+      "passed_at_timeout": null,
+      "output_tokens": 1276
+     },
+     {
+      "task": "30",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.95,
+      "passed_at_timeout": false,
+      "output_tokens": 1409
+     },
+     {
+      "task": "37",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 141.71,
+      "passed_at_timeout": null,
+      "output_tokens": 1611
+     },
+     {
+      "task": "41",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.1,
+      "passed_at_timeout": false,
+      "output_tokens": 1653
+     },
+     {
+      "task": "42",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.98,
+      "passed_at_timeout": false,
+      "output_tokens": 1640
+     },
+     {
+      "task": "43",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.03,
+      "passed_at_timeout": false,
+      "output_tokens": 1643
+     },
+     {
+      "task": "44",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.97,
+      "passed_at_timeout": false,
+      "output_tokens": 881
+     },
+     {
+      "task": "45",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.94,
+      "passed_at_timeout": false,
+      "output_tokens": 813
+     },
+     {
+      "task": "46",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.08,
+      "passed_at_timeout": false,
+      "output_tokens": 969
+     },
+     {
+      "task": "47",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 122.51,
+      "passed_at_timeout": null,
+      "output_tokens": 1298
+     },
+     {
+      "task": "48",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.43,
+      "passed_at_timeout": false,
+      "output_tokens": 1067
+     },
+     {
+      "task": "07",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 74.07,
+      "passed_at_timeout": null,
+      "output_tokens": 766
+     },
+     {
+      "task": "08",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.23,
+      "passed_at_timeout": false,
+      "output_tokens": 1530
+     },
+     {
+      "task": "09",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.75,
+      "passed_at_timeout": false,
+      "output_tokens": 1516
+     },
+     {
+      "task": "11",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.94,
+      "passed_at_timeout": false,
+      "output_tokens": 1453
+     },
+     {
+      "task": "21",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 44.97,
+      "passed_at_timeout": null,
+      "output_tokens": 490
+     },
+     {
+      "task": "29",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.02,
+      "passed_at_timeout": false,
+      "output_tokens": 1477
+     },
+     {
+      "task": "30",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.02,
+      "passed_at_timeout": false,
+      "output_tokens": 931
+     },
+     {
+      "task": "37",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.42,
+      "passed_at_timeout": false,
+      "output_tokens": 1496
+     },
+     {
+      "task": "41",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.85,
+      "passed_at_timeout": false,
+      "output_tokens": 1411
+     },
+     {
+      "task": "42",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.66,
+      "passed_at_timeout": false,
+      "output_tokens": 1558
+     },
+     {
+      "task": "43",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.07,
+      "passed_at_timeout": false,
+      "output_tokens": 1375
+     },
+     {
+      "task": "44",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.02,
+      "passed_at_timeout": false,
+      "output_tokens": 1075
+     },
+     {
+      "task": "45",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.93,
+      "passed_at_timeout": false,
+      "output_tokens": 1309
+     },
+     {
+      "task": "46",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.93,
+      "passed_at_timeout": false,
+      "output_tokens": 1487
+     },
+     {
+      "task": "47",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.04,
+      "passed_at_timeout": false,
+      "output_tokens": 653
+     },
+     {
+      "task": "48",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.21,
+      "passed_at_timeout": false,
+      "output_tokens": 0
+     }
+    ],
+    "time": {
+     "median_s": 151.01,
+     "mean_s": 143.41395833333334,
+     "timeout_rate": 0.8333333333333334,
+     "passed_at_timeout": 0
+    },
+    "rate_ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "qwen3-5-4b": {
+    "run_id": "qwen3-5-4b_2026-12-13T22-08-16",
+    "model": "qwen3-5-4b",
+    "passes": 0,
+    "attempts": 48,
+    "rate": 0.0,
+    "repeat_min": 0.0,
+    "repeat_max": 0.0,
+    "infra": 0,
+    "tasks": {
+     "07": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "08": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "09": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "11": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "21": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "29": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "30": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "37": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "41": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "42": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "43": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "44": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "45": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "46": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "47": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "48": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     }
+    },
+    "skills": [
+     0
+    ],
+    "attempts_rows": [
+     {
+      "task": "07",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.38,
+      "passed_at_timeout": false,
+      "output_tokens": 4163
+     },
+     {
+      "task": "08",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.95,
+      "passed_at_timeout": false,
+      "output_tokens": 2764
+     },
+     {
+      "task": "09",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.97,
+      "passed_at_timeout": false,
+      "output_tokens": 3167
+     },
+     {
+      "task": "11",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.01,
+      "passed_at_timeout": false,
+      "output_tokens": 1726
+     },
+     {
+      "task": "21",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.04,
+      "passed_at_timeout": false,
+      "output_tokens": 3234
+     },
+     {
+      "task": "29",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.0,
+      "passed_at_timeout": false,
+      "output_tokens": 3397
+     },
+     {
+      "task": "30",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.93,
+      "passed_at_timeout": false,
+      "output_tokens": 2814
+     },
+     {
+      "task": "37",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.11,
+      "passed_at_timeout": false,
+      "output_tokens": 3287
+     },
+     {
+      "task": "41",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 74.0,
+      "passed_at_timeout": null,
+      "output_tokens": 1463
+     },
+     {
+      "task": "42",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.9,
+      "passed_at_timeout": false,
+      "output_tokens": 3005
+     },
+     {
+      "task": "43",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.99,
+      "passed_at_timeout": false,
+      "output_tokens": 1699
+     },
+     {
+      "task": "44",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.69,
+      "passed_at_timeout": false,
+      "output_tokens": 2214
+     },
+     {
+      "task": "45",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.5,
+      "passed_at_timeout": false,
+      "output_tokens": 2064
+     },
+     {
+      "task": "46",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.93,
+      "passed_at_timeout": false,
+      "output_tokens": 1789
+     },
+     {
+      "task": "47",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.06,
+      "passed_at_timeout": false,
+      "output_tokens": 2708
+     },
+     {
+      "task": "48",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.77,
+      "passed_at_timeout": false,
+      "output_tokens": 1736
+     },
+     {
+      "task": "07",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 153.21,
+      "passed_at_timeout": false,
+      "output_tokens": 1784
+     },
+     {
+      "task": "08",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.75,
+      "passed_at_timeout": false,
+      "output_tokens": 1395
+     },
+     {
+      "task": "09",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 153.35,
+      "passed_at_timeout": false,
+      "output_tokens": 2209
+     },
+     {
+      "task": "11",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.68,
+      "passed_at_timeout": false,
+      "output_tokens": 2103
+     },
+     {
+      "task": "21",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.98,
+      "passed_at_timeout": false,
+      "output_tokens": 2254
+     },
+     {
+      "task": "29",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.93,
+      "passed_at_timeout": false,
+      "output_tokens": 2410
+     },
+     {
+      "task": "30",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.02,
+      "passed_at_timeout": false,
+      "output_tokens": 2328
+     },
+     {
+      "task": "37",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.02,
+      "passed_at_timeout": false,
+      "output_tokens": 2404
+     },
+     {
+      "task": "41",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.19,
+      "passed_at_timeout": true,
+      "output_tokens": 2574
+     },
+     {
+      "task": "42",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.9,
+      "passed_at_timeout": false,
+      "output_tokens": 2383
+     },
+     {
+      "task": "43",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.85,
+      "passed_at_timeout": false,
+      "output_tokens": 2381
+     },
+     {
+      "task": "44",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.02,
+      "passed_at_timeout": false,
+      "output_tokens": 2457
+     },
+     {
+      "task": "45",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.16,
+      "passed_at_timeout": false,
+      "output_tokens": 2286
+     },
+     {
+      "task": "46",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.8,
+      "passed_at_timeout": false,
+      "output_tokens": 1940
+     },
+     {
+      "task": "47",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.08,
+      "passed_at_timeout": false,
+      "output_tokens": 2204
+     },
+     {
+      "task": "48",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.25,
+      "passed_at_timeout": false,
+      "output_tokens": 2227
+     },
+     {
+      "task": "07",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.75,
+      "passed_at_timeout": false,
+      "output_tokens": 1865
+     },
+     {
+      "task": "08",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.03,
+      "passed_at_timeout": false,
+      "output_tokens": 2308
+     },
+     {
+      "task": "09",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.8,
+      "passed_at_timeout": false,
+      "output_tokens": 2141
+     },
+     {
+      "task": "11",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.98,
+      "passed_at_timeout": false,
+      "output_tokens": 2316
+     },
+     {
+      "task": "21",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.46,
+      "passed_at_timeout": false,
+      "output_tokens": 2010
+     },
+     {
+      "task": "29",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.81,
+      "passed_at_timeout": false,
+      "output_tokens": 2310
+     },
+     {
+      "task": "30",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.88,
+      "passed_at_timeout": false,
+      "output_tokens": 2363
+     },
+     {
+      "task": "37",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.95,
+      "passed_at_timeout": false,
+      "output_tokens": 2375
+     },
+     {
+      "task": "41",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.95,
+      "passed_at_timeout": false,
+      "output_tokens": 2065
+     },
+     {
+      "task": "42",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.02,
+      "passed_at_timeout": false,
+      "output_tokens": 2319
+     },
+     {
+      "task": "43",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.95,
+      "passed_at_timeout": false,
+      "output_tokens": 2670
+     },
+     {
+      "task": "44",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.19,
+      "passed_at_timeout": false,
+      "output_tokens": 2675
+     },
+     {
+      "task": "45",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.77,
+      "passed_at_timeout": false,
+      "output_tokens": 1532
+     },
+     {
+      "task": "46",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.04,
+      "passed_at_timeout": false,
+      "output_tokens": 1477
+     },
+     {
+      "task": "47",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.94,
+      "passed_at_timeout": false,
+      "output_tokens": 2661
+     },
+     {
+      "task": "48",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.01,
+      "passed_at_timeout": false,
+      "output_tokens": 1651
+     }
+    ],
+    "time": {
+     "median_s": 151.03,
+     "mean_s": 149.76979166666666,
+     "timeout_rate": 0.9791666666666666,
+     "passed_at_timeout": 1
+    },
+    "rate_ci": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "final_skills": {
+   "mistralai/ministral-3-3b": {
+    "run_id": "mistralai_ministral-3-3b_2026-12-13T20-33-26",
+    "model": "mistralai/ministral-3-3b",
+    "passes": 10,
+    "attempts": 48,
+    "rate": 0.20833333333333334,
+    "repeat_min": 0.1875,
+    "repeat_max": 0.25,
+    "infra": 0,
+    "tasks": {
+     "07": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "08": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "09": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "11": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "21": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "29": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "30": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "37": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "41": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "42": {
+      "passes": 1,
+      "attempts": 3,
+      "rate": 0.3333333333333333
+     },
+     "43": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "44": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "45": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "46": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "47": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "48": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     }
+    },
+    "skills": [
+     "119a9190f4de"
+    ],
+    "attempts_rows": [
+     {
+      "task": "07",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 32.58,
+      "passed_at_timeout": null,
+      "output_tokens": 528
+     },
+     {
+      "task": "08",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.81,
+      "passed_at_timeout": false,
+      "output_tokens": 2087
+     },
+     {
+      "task": "09",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 102.0,
+      "passed_at_timeout": null,
+      "output_tokens": 1408
+     },
+     {
+      "task": "11",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.91,
+      "passed_at_timeout": false,
+      "output_tokens": 1956
+     },
+     {
+      "task": "21",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 28.15,
+      "passed_at_timeout": null,
+      "output_tokens": 253
+     },
+     {
+      "task": "29",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.86,
+      "passed_at_timeout": false,
+      "output_tokens": 1928
+     },
+     {
+      "task": "30",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.91,
+      "passed_at_timeout": false,
+      "output_tokens": 1749
+     },
+     {
+      "task": "37",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 55.83,
+      "passed_at_timeout": null,
+      "output_tokens": 721
+     },
+     {
+      "task": "41",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 16.2,
+      "passed_at_timeout": null,
+      "output_tokens": 173
+     },
+     {
+      "task": "42",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.33,
+      "passed_at_timeout": false,
+      "output_tokens": 1904
+     },
+     {
+      "task": "43",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.68,
+      "passed_at_timeout": false,
+      "output_tokens": 1730
+     },
+     {
+      "task": "44",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.86,
+      "passed_at_timeout": false,
+      "output_tokens": 1951
+     },
+     {
+      "task": "45",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 56.72,
+      "passed_at_timeout": null,
+      "output_tokens": 690
+     },
+     {
+      "task": "46",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 124.17,
+      "passed_at_timeout": null,
+      "output_tokens": 1467
+     },
+     {
+      "task": "47",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 171.08,
+      "passed_at_timeout": false,
+      "output_tokens": 0
+     },
+     {
+      "task": "48",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.09,
+      "passed_at_timeout": false,
+      "output_tokens": 2066
+     },
+     {
+      "task": "07",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 68.44,
+      "passed_at_timeout": null,
+      "output_tokens": 512
+     },
+     {
+      "task": "08",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.7,
+      "passed_at_timeout": false,
+      "output_tokens": 1602
+     },
+     {
+      "task": "09",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.98,
+      "passed_at_timeout": false,
+      "output_tokens": 1233
+     },
+     {
+      "task": "11",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.04,
+      "passed_at_timeout": false,
+      "output_tokens": 1780
+     },
+     {
+      "task": "21",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 33.63,
+      "passed_at_timeout": null,
+      "output_tokens": 266
+     },
+     {
+      "task": "29",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.12,
+      "passed_at_timeout": false,
+      "output_tokens": 1570
+     },
+     {
+      "task": "30",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 57.36,
+      "passed_at_timeout": null,
+      "output_tokens": 657
+     },
+     {
+      "task": "37",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 35.63,
+      "passed_at_timeout": null,
+      "output_tokens": 420
+     },
+     {
+      "task": "41",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 16.29,
+      "passed_at_timeout": null,
+      "output_tokens": 175
+     },
+     {
+      "task": "42",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.69,
+      "passed_at_timeout": false,
+      "output_tokens": 1698
+     },
+     {
+      "task": "43",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.07,
+      "passed_at_timeout": false,
+      "output_tokens": 1670
+     },
+     {
+      "task": "44",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.92,
+      "passed_at_timeout": false,
+      "output_tokens": 1528
+     },
+     {
+      "task": "45",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 83.6,
+      "passed_at_timeout": null,
+      "output_tokens": 668
+     },
+     {
+      "task": "46",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.5,
+      "passed_at_timeout": false,
+      "output_tokens": 1680
+     },
+     {
+      "task": "47",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 170.83,
+      "passed_at_timeout": false,
+      "output_tokens": 0
+     },
+     {
+      "task": "48",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.28,
+      "passed_at_timeout": false,
+      "output_tokens": 1775
+     },
+     {
+      "task": "07",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 68.2,
+      "passed_at_timeout": null,
+      "output_tokens": 521
+     },
+     {
+      "task": "08",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 152.07,
+      "passed_at_timeout": false,
+      "output_tokens": 1522
+     },
+     {
+      "task": "09",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 54.83,
+      "passed_at_timeout": null,
+      "output_tokens": 617
+     },
+     {
+      "task": "11",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.75,
+      "passed_at_timeout": false,
+      "output_tokens": 1600
+     },
+     {
+      "task": "21",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 25.2,
+      "passed_at_timeout": null,
+      "output_tokens": 251
+     },
+     {
+      "task": "29",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.73,
+      "passed_at_timeout": false,
+      "output_tokens": 1730
+     },
+     {
+      "task": "30",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.11,
+      "passed_at_timeout": false,
+      "output_tokens": 1497
+     },
+     {
+      "task": "37",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 93.07,
+      "passed_at_timeout": null,
+      "output_tokens": 986
+     },
+     {
+      "task": "41",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 14.96,
+      "passed_at_timeout": null,
+      "output_tokens": 151
+     },
+     {
+      "task": "42",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 94.17,
+      "passed_at_timeout": null,
+      "output_tokens": 1213
+     },
+     {
+      "task": "43",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.65,
+      "passed_at_timeout": false,
+      "output_tokens": 1474
+     },
+     {
+      "task": "44",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.01,
+      "passed_at_timeout": false,
+      "output_tokens": 1317
+     },
+     {
+      "task": "45",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 72.39,
+      "passed_at_timeout": null,
+      "output_tokens": 795
+     },
+     {
+      "task": "46",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.73,
+      "passed_at_timeout": false,
+      "output_tokens": 1896
+     },
+     {
+      "task": "47",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 45.04,
+      "passed_at_timeout": null,
+      "output_tokens": 588
+     },
+     {
+      "task": "48",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.75,
+      "passed_at_timeout": false,
+      "output_tokens": 1971
+     }
+    ],
+    "time": {
+     "median_s": 150.695,
+     "mean_s": 110.37333333333333,
+     "timeout_rate": 0.5625,
+     "passed_at_timeout": 0
+    },
+    "rate_ci": [
+     0.041666666666666664,
+     0.4375
+    ]
+   },
+   "nvidia/nemotron-3-nano-4b": {
+    "run_id": "nvidia_nemotron-3-nano-4b_2026-12-13T18-08-31",
+    "model": "nvidia/nemotron-3-nano-4b",
+    "passes": 11,
+    "attempts": 48,
+    "rate": 0.22916666666666666,
+    "repeat_min": 0.125,
+    "repeat_max": 0.3125,
+    "infra": 0,
+    "tasks": {
+     "07": {
+      "passes": 1,
+      "attempts": 3,
+      "rate": 0.3333333333333333
+     },
+     "08": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "09": {
+      "passes": 1,
+      "attempts": 3,
+      "rate": 0.3333333333333333
+     },
+     "11": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "21": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "29": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "30": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "37": {
+      "passes": 2,
+      "attempts": 3,
+      "rate": 0.6666666666666666
+     },
+     "41": {
+      "passes": 2,
+      "attempts": 3,
+      "rate": 0.6666666666666666
+     },
+     "42": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "43": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "44": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "45": {
+      "passes": 1,
+      "attempts": 3,
+      "rate": 0.3333333333333333
+     },
+     "46": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "47": {
+      "passes": 1,
+      "attempts": 3,
+      "rate": 0.3333333333333333
+     },
+     "48": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     }
+    },
+    "skills": [
+     "119a9190f4de"
+    ],
+    "attempts_rows": [
+     {
+      "task": "07",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.34,
+      "passed_at_timeout": false,
+      "output_tokens": 1397
+     },
+     {
+      "task": "08",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 149.91,
+      "passed_at_timeout": false,
+      "output_tokens": 1690
+     },
+     {
+      "task": "09",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.02,
+      "passed_at_timeout": false,
+      "output_tokens": 1063
+     },
+     {
+      "task": "11",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.04,
+      "passed_at_timeout": false,
+      "output_tokens": 914
+     },
+     {
+      "task": "21",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 35.29,
+      "passed_at_timeout": null,
+      "output_tokens": 398
+     },
+     {
+      "task": "29",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.76,
+      "passed_at_timeout": false,
+      "output_tokens": 1651
+     },
+     {
+      "task": "30",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.01,
+      "passed_at_timeout": false,
+      "output_tokens": 1678
+     },
+     {
+      "task": "37",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 65.54,
+      "passed_at_timeout": null,
+      "output_tokens": 772
+     },
+     {
+      "task": "41",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.5,
+      "passed_at_timeout": false,
+      "output_tokens": 1482
+     },
+     {
+      "task": "42",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.99,
+      "passed_at_timeout": false,
+      "output_tokens": 1103
+     },
+     {
+      "task": "43",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.98,
+      "passed_at_timeout": false,
+      "output_tokens": 874
+     },
+     {
+      "task": "44",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.04,
+      "passed_at_timeout": true,
+      "output_tokens": 1323
+     },
+     {
+      "task": "45",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.08,
+      "passed_at_timeout": true,
+      "output_tokens": 1575
+     },
+     {
+      "task": "46",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.85,
+      "passed_at_timeout": false,
+      "output_tokens": 423
+     },
+     {
+      "task": "47",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.56,
+      "passed_at_timeout": false,
+      "output_tokens": 641
+     },
+     {
+      "task": "48",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.53,
+      "passed_at_timeout": false,
+      "output_tokens": 646
+     },
+     {
+      "task": "07",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.99,
+      "passed_at_timeout": false,
+      "output_tokens": 1520
+     },
+     {
+      "task": "08",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 127.59,
+      "passed_at_timeout": null,
+      "output_tokens": 1448
+     },
+     {
+      "task": "09",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 118.7,
+      "passed_at_timeout": null,
+      "output_tokens": 1255
+     },
+     {
+      "task": "11",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.6,
+      "passed_at_timeout": false,
+      "output_tokens": 698
+     },
+     {
+      "task": "21",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 62.39,
+      "passed_at_timeout": null,
+      "output_tokens": 429
+     },
+     {
+      "task": "29",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.58,
+      "passed_at_timeout": false,
+      "output_tokens": 1673
+     },
+     {
+      "task": "30",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.07,
+      "passed_at_timeout": false,
+      "output_tokens": 1425
+     },
+     {
+      "task": "37",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 71.92,
+      "passed_at_timeout": null,
+      "output_tokens": 742
+     },
+     {
+      "task": "41",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 32.71,
+      "passed_at_timeout": null,
+      "output_tokens": 349
+     },
+     {
+      "task": "42",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.37,
+      "passed_at_timeout": false,
+      "output_tokens": 1316
+     },
+     {
+      "task": "43",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.96,
+      "passed_at_timeout": false,
+      "output_tokens": 1234
+     },
+     {
+      "task": "44",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.02,
+      "passed_at_timeout": false,
+      "output_tokens": 1637
+     },
+     {
+      "task": "45",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 90.12,
+      "passed_at_timeout": null,
+      "output_tokens": 1139
+     },
+     {
+      "task": "46",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.87,
+      "passed_at_timeout": false,
+      "output_tokens": 1632
+     },
+     {
+      "task": "47",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.18,
+      "passed_at_timeout": false,
+      "output_tokens": 1150
+     },
+     {
+      "task": "48",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.82,
+      "passed_at_timeout": false,
+      "output_tokens": 1132
+     },
+     {
+      "task": "07",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 145.9,
+      "passed_at_timeout": null,
+      "output_tokens": 1621
+     },
+     {
+      "task": "08",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.19,
+      "passed_at_timeout": false,
+      "output_tokens": 1347
+     },
+     {
+      "task": "09",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 98.01,
+      "passed_at_timeout": null,
+      "output_tokens": 1162
+     },
+     {
+      "task": "11",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.91,
+      "passed_at_timeout": false,
+      "output_tokens": 1650
+     },
+     {
+      "task": "21",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 81.97,
+      "passed_at_timeout": null,
+      "output_tokens": 889
+     },
+     {
+      "task": "29",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.94,
+      "passed_at_timeout": false,
+      "output_tokens": 1503
+     },
+     {
+      "task": "30",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.1,
+      "passed_at_timeout": false,
+      "output_tokens": 1586
+     },
+     {
+      "task": "37",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.04,
+      "passed_at_timeout": false,
+      "output_tokens": 1483
+     },
+     {
+      "task": "41",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 90.56,
+      "passed_at_timeout": null,
+      "output_tokens": 1094
+     },
+     {
+      "task": "42",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.3,
+      "passed_at_timeout": false,
+      "output_tokens": 1775
+     },
+     {
+      "task": "43",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.07,
+      "passed_at_timeout": false,
+      "output_tokens": 1648
+     },
+     {
+      "task": "44",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.94,
+      "passed_at_timeout": false,
+      "output_tokens": 1360
+     },
+     {
+      "task": "45",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.04,
+      "passed_at_timeout": true,
+      "output_tokens": 1313
+     },
+     {
+      "task": "46",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.97,
+      "passed_at_timeout": false,
+      "output_tokens": 1497
+     },
+     {
+      "task": "47",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 86.2,
+      "passed_at_timeout": null,
+      "output_tokens": 1030
+     },
+     {
+      "task": "48",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.77,
+      "passed_at_timeout": false,
+      "output_tokens": 929
+     }
+    ],
+    "time": {
+     "median_s": 150.86,
+     "mean_s": 133.08833333333334,
+     "timeout_rate": 0.7291666666666666,
+     "passed_at_timeout": 3
+    },
+    "rate_ci": [
+     0.08333333333333333,
+     0.3958333333333333
+    ]
+   },
+   "qwen3-5-4b": {
+    "run_id": "qwen3-5-4b_2026-12-13T16-49-56",
+    "model": "qwen3-5-4b",
+    "passes": 22,
+    "attempts": 48,
+    "rate": 0.4583333333333333,
+    "repeat_min": 0.375,
+    "repeat_max": 0.5625,
+    "infra": 0,
+    "tasks": {
+     "07": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "08": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "09": {
+      "passes": 2,
+      "attempts": 3,
+      "rate": 0.6666666666666666
+     },
+     "11": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "21": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "29": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "30": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "37": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "41": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "42": {
+      "passes": 2,
+      "attempts": 3,
+      "rate": 0.6666666666666666
+     },
+     "43": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "44": {
+      "passes": 1,
+      "attempts": 3,
+      "rate": 0.3333333333333333
+     },
+     "45": {
+      "passes": 2,
+      "attempts": 3,
+      "rate": 0.6666666666666666
+     },
+     "46": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     },
+     "47": {
+      "passes": 3,
+      "attempts": 3,
+      "rate": 1.0
+     },
+     "48": {
+      "passes": 0,
+      "attempts": 3,
+      "rate": 0.0
+     }
+    },
+    "skills": [
+     "119a9190f4de"
+    ],
+    "attempts_rows": [
+     {
+      "task": "07",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 70.92,
+      "passed_at_timeout": null,
+      "output_tokens": 1863
+     },
+     {
+      "task": "08",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.34,
+      "passed_at_timeout": false,
+      "output_tokens": 2760
+     },
+     {
+      "task": "09",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 40.44,
+      "passed_at_timeout": null,
+      "output_tokens": 793
+     },
+     {
+      "task": "11",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 60.9,
+      "passed_at_timeout": null,
+      "output_tokens": 1176
+     },
+     {
+      "task": "21",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 54.45,
+      "passed_at_timeout": null,
+      "output_tokens": 1135
+     },
+     {
+      "task": "29",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.19,
+      "passed_at_timeout": false,
+      "output_tokens": 2023
+     },
+     {
+      "task": "30",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.0,
+      "passed_at_timeout": false,
+      "output_tokens": 1976
+     },
+     {
+      "task": "37",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 33.36,
+      "passed_at_timeout": null,
+      "output_tokens": 578
+     },
+     {
+      "task": "41",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 28.11,
+      "passed_at_timeout": null,
+      "output_tokens": 519
+     },
+     {
+      "task": "42",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 46.69,
+      "passed_at_timeout": null,
+      "output_tokens": 953
+     },
+     {
+      "task": "43",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.89,
+      "passed_at_timeout": false,
+      "output_tokens": 2348
+     },
+     {
+      "task": "44",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 145.63,
+      "passed_at_timeout": null,
+      "output_tokens": 2140
+     },
+     {
+      "task": "45",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 44.38,
+      "passed_at_timeout": null,
+      "output_tokens": 799
+     },
+     {
+      "task": "46",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 94.25,
+      "passed_at_timeout": null,
+      "output_tokens": 1489
+     },
+     {
+      "task": "47",
+      "repeat": 1,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 27.75,
+      "passed_at_timeout": null,
+      "output_tokens": 438
+     },
+     {
+      "task": "48",
+      "repeat": 1,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 149.92,
+      "passed_at_timeout": false,
+      "output_tokens": 2314
+     },
+     {
+      "task": "07",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 91.42,
+      "passed_at_timeout": null,
+      "output_tokens": 1489
+     },
+     {
+      "task": "08",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.71,
+      "passed_at_timeout": false,
+      "output_tokens": 1956
+     },
+     {
+      "task": "09",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 46.3,
+      "passed_at_timeout": null,
+      "output_tokens": 735
+     },
+     {
+      "task": "11",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 38.69,
+      "passed_at_timeout": null,
+      "output_tokens": 794
+     },
+     {
+      "task": "21",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 37.68,
+      "passed_at_timeout": null,
+      "output_tokens": 665
+     },
+     {
+      "task": "29",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.32,
+      "passed_at_timeout": false,
+      "output_tokens": 2348
+     },
+     {
+      "task": "30",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.89,
+      "passed_at_timeout": false,
+      "output_tokens": 2209
+     },
+     {
+      "task": "37",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 39.29,
+      "passed_at_timeout": null,
+      "output_tokens": 590
+     },
+     {
+      "task": "41",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 23.18,
+      "passed_at_timeout": null,
+      "output_tokens": 420
+     },
+     {
+      "task": "42",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 54.63,
+      "passed_at_timeout": null,
+      "output_tokens": 1069
+     },
+     {
+      "task": "43",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.89,
+      "passed_at_timeout": false,
+      "output_tokens": 2530
+     },
+     {
+      "task": "44",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.99,
+      "passed_at_timeout": false,
+      "output_tokens": 2954
+     },
+     {
+      "task": "45",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "finished",
+      "wall_s": 37.7,
+      "passed_at_timeout": null,
+      "output_tokens": 672
+     },
+     {
+      "task": "46",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.23,
+      "passed_at_timeout": false,
+      "output_tokens": 2400
+     },
+     {
+      "task": "47",
+      "repeat": 2,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 40.05,
+      "passed_at_timeout": null,
+      "output_tokens": 676
+     },
+     {
+      "task": "48",
+      "repeat": 2,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.0,
+      "passed_at_timeout": false,
+      "output_tokens": 2255
+     },
+     {
+      "task": "07",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 149.95,
+      "passed_at_timeout": true,
+      "output_tokens": 2275
+     },
+     {
+      "task": "08",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.22,
+      "passed_at_timeout": false,
+      "output_tokens": 2119
+     },
+     {
+      "task": "09",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.03,
+      "passed_at_timeout": false,
+      "output_tokens": 1548
+     },
+     {
+      "task": "11",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 82.28,
+      "passed_at_timeout": null,
+      "output_tokens": 1405
+     },
+     {
+      "task": "21",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 64.99,
+      "passed_at_timeout": null,
+      "output_tokens": 1154
+     },
+     {
+      "task": "29",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.62,
+      "passed_at_timeout": true,
+      "output_tokens": 2183
+     },
+     {
+      "task": "30",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.95,
+      "passed_at_timeout": false,
+      "output_tokens": 2079
+     },
+     {
+      "task": "37",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 57.51,
+      "passed_at_timeout": null,
+      "output_tokens": 803
+     },
+     {
+      "task": "41",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 38.72,
+      "passed_at_timeout": null,
+      "output_tokens": 598
+     },
+     {
+      "task": "42",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.94,
+      "passed_at_timeout": false,
+      "output_tokens": 2464
+     },
+     {
+      "task": "43",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.93,
+      "passed_at_timeout": false,
+      "output_tokens": 2391
+     },
+     {
+      "task": "44",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.95,
+      "passed_at_timeout": false,
+      "output_tokens": 1827
+     },
+     {
+      "task": "45",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 67.89,
+      "passed_at_timeout": null,
+      "output_tokens": 740
+     },
+     {
+      "task": "46",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 151.0,
+      "passed_at_timeout": false,
+      "output_tokens": 1922
+     },
+     {
+      "task": "47",
+      "repeat": 3,
+      "passed": true,
+      "outcome": "finished",
+      "wall_s": 31.73,
+      "passed_at_timeout": null,
+      "output_tokens": 451
+     },
+     {
+      "task": "48",
+      "repeat": 3,
+      "passed": false,
+      "outcome": "timeout",
+      "wall_s": 150.19,
+      "passed_at_timeout": false,
+      "output_tokens": 2422
+     }
+    ],
+    "time": {
+     "median_s": 92.83500000000001,
+     "mean_s": 98.14770833333333,
+     "timeout_rate": 0.4583333333333333,
+     "passed_at_timeout": 2
+    },
+    "rate_ci": [
+     0.25,
+     0.6875
+    ]
+   }
+  }
+ },
+ "comparisons": {
+  "final_skills:no_skills": {
+   "models": {
+    "mistralai/ministral-3-3b": {
+     "passes_a": 10,
+     "passes_b": 0,
+     "delta": 10,
+     "wins": {
+      "07": [
+       3,
+       0
+      ],
+      "21": [
+       3,
+       0
+      ],
+      "41": [
+       3,
+       0
+      ],
+      "42": [
+       1,
+       0
+      ]
+     },
+     "losses": {},
+     "median_s_delta": -0.7300000000000182,
+     "timeout_rate_delta": -0.35416666666666663,
+     "delta_ci": [
+      2,
+      21,
+      0.009
+     ]
+    },
+    "nvidia/nemotron-3-nano-4b": {
+     "passes_a": 11,
+     "passes_b": 0,
+     "delta": 11,
+     "wins": {
+      "07": [
+       1,
+       0
+      ],
+      "09": [
+       1,
+       0
+      ],
+      "21": [
+       3,
+       0
+      ],
+      "37": [
+       2,
+       0
+      ],
+      "41": [
+       2,
+       0
+      ],
+      "45": [
+       1,
+       0
+      ],
+      "47": [
+       1,
+       0
+      ]
+     },
+     "losses": {},
+     "median_s_delta": -0.14999999999997726,
+     "timeout_rate_delta": -0.10416666666666674,
+     "delta_ci": [
+      4,
+      19,
+      0.0
+     ]
+    },
+    "qwen3-5-4b": {
+     "passes_a": 22,
+     "passes_b": 0,
+     "delta": 22,
+     "wins": {
+      "09": [
+       2,
+       0
+      ],
+      "11": [
+       3,
+       0
+      ],
+      "21": [
+       3,
+       0
+      ],
+      "37": [
+       3,
+       0
+      ],
+      "41": [
+       3,
+       0
+      ],
+      "42": [
+       2,
+       0
+      ],
+      "44": [
+       1,
+       0
+      ],
+      "45": [
+       2,
+       0
+      ],
+      "47": [
+       3,
+       0
+      ]
+     },
+     "losses": {},
+     "median_s_delta": -58.19499999999999,
+     "timeout_rate_delta": -0.5208333333333333,
+     "delta_ci": [
+      12,
+      33,
+      0.0
+     ]
+    }
+   },
+   "total": {
+    "passes_a": 43,
+    "passes_b": 0,
+    "delta": 43,
+    "delta_ci": [
+     27,
+     60,
+     0.0
+    ]
+   },
+   "only_a": [],
+   "only_b": [
+    "Opus 5.5"
+   ]
+  }
+ }
+}
