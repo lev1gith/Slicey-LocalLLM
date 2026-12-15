@@ -47,6 +47,25 @@ def parse_skill(path, text):
     parsed_skill["body"] = body.strip()
     return parsed_skill
 
+
+# index for the model to open skills itself: an intro saying where the files are, then one line
+# per skill (name: description) under a heading per category. Sorted, so the text is the same every task
+def render_index(skills, folder):
+    if not skills:
+        return ""
+    category_groups = {}
+    for skill in skills.values():
+        category_groups.setdefault(skill["category"], []).append(skill)
+
+    lines = [f"Skills for working in 3D Slicer are files in {folder}. Before writing code, open the "
+             f"ones that fit the task with read_text_file ({folder}/<name>.md) and follow them."]
+    for category in sorted(category_groups):
+        lines.append(f"\n## {category}")
+        for skill in sorted(category_groups[category], key=lambda s: s["name"]):
+            lines.append(f"- {skill['name']}: {skill['description']}")
+    return "\n".join(lines)
+
+
 # turn dict into one string for slicey's custom instruction
 def render(skills):
     skill_as_prompt = []
