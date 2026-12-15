@@ -2,6 +2,8 @@ import re
 from statistics import mean
 from collections import Counter
 import math
+from library import render, render_index
+
 
 # common words that say nothing about the task
 STOP_WORDS = {"the", "a", "an", "and", "or", "to", "of", "in", "as", "it", "its", "is", "for", "with", "on", "at", "by", "from", "this", "that", "use", "when"}
@@ -48,6 +50,25 @@ def bm25_scores(skills, prompt):
             score += idf * tf[word] * (K1 + 1) / (tf[word] + K1 * (1 - B + B * len(words) / avg_len))
         scores[name] = score
     return scores
+
+
+# builds the skills part of the system prompt for one task; returns (text, names of the skills put in whole)
+# full: the whole library; bm25: the best-matching skills up to budget;
+# index: only the index, the model opens skills itself; hybrid: bm25 skills plus the index of the rest
+def skills_prompt(skills, mode, task_prompt, budget, folder):
+    if mode == "full":
+        given = skills
+    elif mode == "index":
+        given = {}
+    elif mode in ("bm25", "hybrid"):
+        given = select_skills(skills, task_prompt, budget)
+    else:
+        raise ValueError(f"Error unknown skill loading mode: {mode}")
+
+    parts = [render(given)]
+    if mode in ("index", "hybrid"):
+        parts.append(render_index({name: s for name, s in skills.items() if name not in given}, folder))
+    return "\n\n".join(p for p in parts if p), list(given)
 
 
 # returns the chosen skills as a dict in library order
