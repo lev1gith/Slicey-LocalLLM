@@ -52,7 +52,7 @@ def handle_task(model, task_id, request, profiles, ledger_file):
                     "request": request,
                     "decision": decision,
                     "reason": reason,
-                    "passed": bool(record["passed"]),
+                    "passed": record["passed"],
                     "run": str(run.relative_to(ROOT)),
                     "signals": signals}, ledger_file)
 
