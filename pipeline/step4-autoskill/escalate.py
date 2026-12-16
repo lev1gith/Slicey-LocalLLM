@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # pipeline/, for build and refine_round
 from build import (ROOT, RESULTS_DIR, PROMPTS_DIR, REWRITE_TEMPLATE, MAX_ROUNDS, trim_chat, call_claude,
-                   keep_draft_identity, lint_feedback, parse_skills)
+                   keep_draft_identity, lint_feedback, parse_skills, TEST_FILES)
 from refine_round import find_runs
 from refine import parse_actions, lint_changes, rewrite_feedback
 from metrics import load_run, split_infra
@@ -71,6 +71,7 @@ def pick_chat(run_dir, records, passed):
 def judge_run(run_dir, request):
     run_dir = Path(run_dir)
     records, _ = split_infra(load_run(run_dir))
+    request = request.replace("{TEST_FILES}", str(TEST_FILES))   # the scene text has real paths
     for record in records:
         if record["outcome"] != "finished":
             verdict = {"passed": False, "reason": record["outcome"]}
@@ -156,9 +157,10 @@ def candidate_library(skill, esc_dir, base=SKILLS_PATH):
     return dest
 
 
-# the {REVISION_FEEDBACK} section of the second try: the skill that didn't help, its score
-# and a failed chat with it (the skill isn't in {EXISTING_SKILLS}, which shows skills/library)
-def revision_feedback(skill, after, failed_chat):
+# the {REVISION_FEEDBACK} section of the second try: the skill that didn't help, its score, the judge's
+# reason for each failed attempt and a failed chat (the skill isn't in {EXISTING_SKILLS}, which shows
+# skills/library)
+def revision_feedback(skill, after, failed_chat, reasons):
     parts = [
         "## A previous try didn't help",
         "",
@@ -167,6 +169,9 @@ def revision_feedback(skill, after, failed_chat):
         "you may keep its name.",
         f"\n### {skill['name']}\n{skill['description']}\n\n{skill['body']}",
     ]
+    if reasons:
+        parts.append("\nWhat was wrong with the result in each failed attempt:\n\n"
+                     + "\n".join(f"- {reason}" for reason in reasons))
     if failed_chat:
         parts.append(f"\nA failed attempt of the small model with this skill:\n\n{failed_chat}")
     return "\n".join(parts)
@@ -224,7 +229,8 @@ def escalate(entry, ledger_file=LEDGER_FILE):
                 save_skill(skill)
                 return finish(outcome="accepted", verified=True, skill=skill["name"],
                               action=skill["action"], tries=tries)
-            revision = revision_feedback(skill, after_passes, pick_chat(after, after_records, False))
+            reasons = [r["judge"]["reason"] for r in after_records if r["passed"] is False]
+            revision = revision_feedback(skill, after_passes, pick_chat(after, after_records, False), reasons)
         # verified=False only here: the model had a skill and still failed, which counts
         # towards failed_verifications; the other stops aren't the model's fault
         return finish(outcome="not_verified", verified=False, tries=tries)
