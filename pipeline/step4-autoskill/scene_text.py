@@ -1,11 +1,14 @@
-# tunrs the open scene in Slicer into text for the judge
+# turns the open scene in Slicer into text for the judge
 # it runs inside Slicer and does the same in benchmark and live mode
 
 
 import slicer
+import vtk
 import numpy as np
 from pathlib import Path
 from vtk.util import numpy_support as ns
+
+MAX_ROWS = 20  # table rows shown to the judge
 
 
 # save the whole scene as a string without saving a file
@@ -17,6 +20,77 @@ def scene_xml():
         scene.Commit()
         return scene.GetSceneXMLString()
     finally:
-        scene.SetSaveToXMLString()
+        scene.SetSaveToXMLString(0)
         if unsaved:  # Commit() marks the scene as saved, which would hide Slicer's unsaved changes warning
             slicer.app.applicationLogic().GetSelectionNode().Modified()
+
+
+# one line for one segment: name, color, size and center, from its voxels
+def segment_facts(node, segment_id):
+    segment = node.GetSegmentation().GetSegment(segment_id)
+    color = [round(c, 3) for c in segment.GetColor()]
+    text = f"segment {segment.GetName()!r}: color {color}"
+
+    labelmap = slicer.vtkOrientedImageData()
+    if not slicer.vtkSlicerSegmentationsModuleLogic.GetSegmentBinaryLabelmapRepresentation(node, segment_id, labelmap):
+        return f"{text}, no voxel data"
+    scalars = labelmap.GetPointData().GetScalars()
+    if scalars is None:
+        return f"{text}, empty"
+    # segments can share one labelmap, each with its own label value, so "> 0" would count all of them
+    labels = ns.vtk_to_numpy(scalars).reshape(labelmap.GetDimensions()[::-1])
+    mask = labels == segment.GetLabelValue()
+    voxels = int(mask.sum())
+    if voxels == 0:
+        return f"{text}, empty"
+
+    # mean voxel index (i, j, k) -> RAS; numpy's order is k, j, i and the labelmap can start at any index
+    extent = labelmap.GetExtent()
+    k, j, i = (axis.mean() for axis in np.nonzero(mask))
+    to_ras = vtk.vtkMatrix4x4()
+    labelmap.GetImageToWorldMatrix(to_ras)
+    center = to_ras.MultiplyPoint((i + extent[0], j + extent[2], k + extent[4], 1.0))[:3]
+    volume = voxels * float(np.prod(labelmap.GetSpacing()))
+    return f"{text}, {voxels} voxels, {volume:.3f} mm3, center RAS {[round(c, 3) for c in center]}"
+
+
+# returns the text for one node, with only what the xml doesn't contain
+def node_facts(node):
+    lines = []
+    if node.IsA("vtkMRMLVolumeNode"):  # normal volumes and label maps
+        voxels = slicer.util.arrayFromVolume(node)
+        spacing = [round(s, 3) for s in node.GetSpacing()]
+        lines.append(f"size {node.GetImageData().GetDimensions()}, spacing {spacing} mm, "
+                     f"min {voxels.min():.3f}, max {voxels.max():.3f}, mean {voxels.mean():.3f}")
+
+    elif node.IsA("vtkMRMLSegmentationNode"):
+        segment_ids = node.GetSegmentation().GetSegmentIDs()
+        lines.append(f"{len(segment_ids)} segments")
+        lines += [segment_facts(node, segment_id) for segment_id in segment_ids]
+
+    elif node.IsA("vtkMRMLModelNode"):
+        mesh = node.GetMesh()
+        lines.append(f"{mesh.GetNumberOfPoints()} points, {mesh.GetNumberOfCells()} cells, "
+                     f"bounds {[round(b, 3) for b in mesh.GetBounds()]}")
+
+    elif node.IsA("vtkMRMLMarkupsNode"):  # points, lines, angles, curves, ROIs
+        points = slicer.util.arrayFromMarkupsControlPoints(node, world=True)
+        lines.append(f"{len(points)} control points")
+        for i, point in enumerate(points):
+            lines.append(f"point {node.GetNthControlPointLabel(i)!r}: RAS {[round(float(x), 3) for x in point]}")
+        if node.IsA("vtkMRMLMarkupsLineNode"):
+            lines.append(f"length {node.GetLineLengthWorld():.3f} mm")
+        elif node.IsA("vtkMRMLMarkupsAngleNode"):
+            lines.append(f"angle {node.GetAngleDegrees():.3f} degrees")
+        elif node.IsA("vtkMRMLMarkupsROINode"):
+            center = [0.0, 0.0, 0.0]
+            node.GetCenterWorld(center)
+            lines.append(f"ROI center RAS {[round(c, 3) for c in center]}, size {[round(s, 3) for s in node.GetSize()]} mm")
+
+    elif node.IsA("vtkMRMLTableNode"):
+        columns = range(node.GetNumberOfColumns())
+        rows = node.GetNumberOfRows()
+        lines.append(f"{rows} rows, columns: {[node.GetColumnName(c) for c in columns]}")
+        for r in range(min(rows, MAX_ROWS)):
+            lines.append(" | ".join(node.GetCellText(r, c) for c in columns))
+    return "\n".join(lines)
