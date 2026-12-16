@@ -208,6 +208,7 @@ def run():
         budget = int(budget) if budget else None
 
         task_prompt = json.loads(os.environ["SLICER_BENCH_TASK_JSON"])["prompt"]
+        task_prompt = task_prompt.replace(str(TEST_FILES), "{TEST_FILES}")  # make path words not count in bm25
         given = []  # skills put into the prompt whole
         skills_text = ""
         if skills_folder:
