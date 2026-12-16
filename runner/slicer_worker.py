@@ -132,6 +132,7 @@ def main():
     # call save_scene, and save_chat log to save them along results
     scene_file = os.environ.get("SLICER_BENCH_SCENE_FILE")
     if scene_file:
+        result.update(save_scene_text(scene_file))
         result.update(save_scene(scene_file))
         result.update(save_chat_log(logic, scene_file))
     return result
@@ -155,6 +156,19 @@ def save_chat_log(logic, scene_file):
         return {"chat_log": f"outputs/{dst.name}"}
     except Exception as e:
         return {"chat_log": None, "chat_log_error": repr(e)}
+
+
+# saves the text the judge gets next to the saved scene, a failure goes into the record not up
+def save_scene_text(scene_file):
+    try:
+        make_text = runpy.run_path(str(PIPELINE_DIR / "step4-autoskill" / "scene_text.py"))["scene_text"]
+        text = make_text(TEST_FILES / "outputs")
+        desti = Path(scene_file).with_name(Path(scene_file).name.replace("_outp.mrb", "_scene.txt"))
+        desti.write_text(text, encoding="utf-8")
+        return {"scene_text": f"outputs/{desti.name}"}
+    except Exception as e:
+       return {"scene_text": None, "scene_text_error": repr(e)}
+
 
 # saves the final scene as .mrb; a failure goes into the record, not up
 def save_scene(path):
