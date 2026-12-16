@@ -1,3 +1,5 @@
+# runs one benchmark task inside Slicer: run_benchmark.py sends this file to Slicer's web server with the
+# task and settings in SLICER_BENCH_* env variables, and gets RESULT back as the task's record
 import json
 import os
 import slicer
@@ -8,10 +10,14 @@ import runpy
 import shutil
 import tempfile
 import sys
+import re
 
 TEST_FILES = Path(__file__).resolve().parent.parent / "checks" / "test_files"
 PIPELINE_DIR = Path(__file__).resolve().parent.parent / "pipeline"
 
+
+# resets Slicer, sends the task prompt to the model through Slicey, waits for the turn to finish,
+# then runs the check and saves the scene and chat log; returns the record
 def main():
     # load env variables
     task = json.loads(os.environ["SLICER_BENCH_TASK_JSON"])
@@ -137,6 +143,7 @@ def restore_os_path():
     if os.path is not posixpath:
         os.path = posixpath
 
+# copies Slicey's chat log next to the saved scene; a failure goes into the record, not up
 def save_chat_log(logic, scene_file):
     try:
         src = logic.chatLogPath
@@ -149,6 +156,7 @@ def save_chat_log(logic, scene_file):
     except Exception as e:
         return {"chat_log": None, "chat_log_error": repr(e)}
 
+# saves the final scene as .mrb; a failure goes into the record, not up
 def save_scene(path):
     try:
         if slicer.util.saveScene(path):
@@ -157,6 +165,7 @@ def save_scene(path):
     except Exception as e:
         return {"scene_file": None, "scene_error": repr(e)}
 
+# runs the task's check on the current scene; a crashing check gives passed None, not a failed task
 def check_task(check_manager, task_id):
     try:
         run_check = runpy.run_path(str(check_manager))["run_check"]
@@ -164,6 +173,8 @@ def check_task(check_manager, task_id):
     except Exception as e:
         return {"passed": None, "checker_error": repr(e)}
 
+# sets up what main() needs (shared folders, skills prompt, empty DICOM database) and always puts
+# the user's own Slicey settings back afterwards
 def run():
     import builtins
     def refuse_exit(*args):
@@ -188,25 +199,53 @@ def run():
         # so outputs/ must come first. The user's own list is put back afterwards
         own_folders = SliceySettings.getSharedFolders()
         own_text = SliceySettings.getCustomSystemPromptText()
+
+        # the mode decides how the skills reach the model (see skills_prompt in pipeline/retrieve.py);
+        # budget is in characters, only for bm25 and hybrid
         skills_folder = os.environ.get("SLICER_BENCH_SKILLS", "")
+        mode = os.environ.get("SLICER_BENCH_SKILLS_MODE", "full")
+        budget = os.environ.get("SLICER_BENCH_SKILLS_BUDGET", "")
+        budget = int(budget) if budget else None
+
+        task_prompt = json.loads(os.environ["SLICER_BENCH_TASK_JSON"])["prompt"]
+        given = []  # skills put into the prompt whole
         skills_text = ""
         if skills_folder:
             if str(PIPELINE_DIR) not in sys.path:
                 sys.path.insert(0, str(PIPELINE_DIR))
-            from library import load_library, render
-            skills_text = render(load_library(skills_folder))
+            # imported here, so an import error becomes a worker_error record. Slicer keeps these
+            # modules loaded: restart it after editing library.py or retrieve.py
+            from library import load_library
+            from retrieve import skills_prompt
+
+            skills_text, given = skills_prompt(load_library(skills_folder), mode, task_prompt, budget, skills_folder)
 
         (TEST_FILES / "outputs").mkdir(parents=True, exist_ok=True)
-        SliceySettings.setSharedFolders([
+        folders = [
             {"path": str(TEST_FILES / "outputs"), "writable": True},
             {"path": str(TEST_FILES), "writable": False},
-        ])
+        ]
+
+        # index/hybrid: the model opens skill files with read_text_file, which only reads shared folders
+        if skills_folder and mode in ("index", "hybrid"):
+            folders.append({"path": skills_folder, "writable": False})
+        SliceySettings.setSharedFolders(folders)
         try:
             SliceySettings.setCustomSystemPromptText(skills_text)
             with DICOMUtils.TemporaryDICOMDatabase(db_dir):
                 result = main()
                 # save the length of the used skills, useful for checking if skills were actually set or not
                 result["skills_chars"] = len(SliceySettings.getCustomSystemPromptText())
+                result["skills_mode"] = mode
+                result["skills_given"] = given
+
+                # the skill files the model opened itself, from the paths in its chat log
+                # (the log doesn't contain the system prompt, so the index itself isn't counted)
+                result["skills_opened"] = []
+                if skills_folder and result.get("chat_log"):
+                    chat_file = Path(os.environ["SLICER_BENCH_SCENE_FILE"]).parent / Path(result["chat_log"]).name
+                    chat_text = chat_file.read_text(encoding="utf-8")
+                    result["skills_opened"] = sorted(set(re.findall(re.escape(skills_folder) + r"/(\w+)\.md", chat_text)))
                 return result
         finally:
             SliceySettings.setCustomSystemPromptText(own_text)
