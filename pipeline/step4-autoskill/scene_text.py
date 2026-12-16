@@ -9,6 +9,8 @@ from pathlib import Path
 from vtk.util import numpy_support as ns
 
 MAX_ROWS = 20  # table rows shown to the judge
+DATA_CLASSES = ("vtkMRMLVolumeNode", "vtkMRMLSegmentationNode", "vtkMRMLModelNode",
+                "vtkMRMLMarkupsNode", "vtkMRMLTableNode")
 
 
 # save the whole scene as a string without saving a file
@@ -94,3 +96,21 @@ def node_facts(node):
         for r in range(min(rows, MAX_ROWS)):
             lines.append(" | ".join(node.GetCellText(r, c) for c in columns))
     return "\n".join(lines)
+
+
+# one entry per data node, (no data nodes) if there are none
+def data_facts():
+    data_entries = []
+    for d_class in DATA_CLASSES:
+        for node in slicer.util.getNodesByClass(d_class):
+            if node.GetHideFromEditors():
+                continue
+            try:
+                node_data = node_facts(node)
+            except Exception as e:
+                node_data = f"could not read: {e!r}"
+
+            data_entries.append(f"{node.GetName()!r} ({node.GetClassName()}, {node.GetID()})\n{node_data}")
+    if not data_entries:
+        return "(no data nodes)"
+    return "\n\n".join(data_entries)
