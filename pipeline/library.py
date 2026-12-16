@@ -57,8 +57,10 @@ def render_index(skills, folder):
     for skill in skills.values():
         category_groups.setdefault(skill["category"], []).append(skill)
 
-    lines = [f"Skills for working in 3D Slicer are files in {folder}. Before writing code, open the "
-             f"ones that fit the task with read_text_file ({folder}/<name>.md) and follow them."]
+    # worded as a first step with a reason: with a plain "open the ones that fit", qwen opened none
+    lines = [f"More skills for working in 3D Slicer are files in {folder}. Before your first run_python_in_slicer "
+             f"call, use read_text_file to open each skill below that matches a step of the task "
+             f"({folder}/<name>.md). They contain tested code; Slicer function names written from memory are often wrong."]
     for category in sorted(category_groups):
         lines.append(f"\n## {category}")
         for skill in sorted(category_groups[category], key=lambda s: s["name"]):
