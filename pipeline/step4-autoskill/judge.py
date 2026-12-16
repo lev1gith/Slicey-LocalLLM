@@ -1,0 +1,47 @@
+# asks Claude whether a request was carried out, from the request and the scene text
+# used by escalate.py and later by the watcher
+import json
+import re
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # pipeline/, for build
+from build import PROMPTS_DIR
+from llm import ask
+
+JUDGE_MODEL = "sonnet"
+
+
+# Claude's reply as a dict, or None if it isn't the JSON object judge.md asks for
+def parse_reply(reply):
+    text = reply.strip()
+    text = re.sub(r"^```(?:json)?\s*\n", "", text)   # fences, in case Claude added them anyway
+    text = re.sub(r"\n```\s*$", "", text)
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    checkpoints = data.get("checkpoints") or []
+    if not isinstance(checkpoints, list) or not all(isinstance(c, dict) for c in checkpoints):
+        return None
+    return data
+
+
+# returns: a failed checkpoint fails the whole task and can't tell(by judge) gives None + error
+def final_verdict(judge_reply_verdict):
+    checkpoints = judge_reply_verdict.get("checkpoints") or []
+    verdicts = [judge_reply_verdict.get("passed")] + [c.get("passed") for c in checkpoints]
+    if any(v is False for v in verdicts):
+        passed = False
+    elif all(v is True for v in verdicts):
+        passed = True
+    else:
+        passed = None
+
+    result = {"passed": passed, "reason": judge_reply_verdict.get("reason", ""),
+             "checkpoints": checkpoints}
+
+    if passed is None:
+        result["error"] = f"the judge couldn't tell: {result['reason']}"
+    return result
