@@ -15,6 +15,7 @@ from refine import parse_actions, lint_changes, rewrite_feedback
 from metrics import load_run, split_infra
 from library import load_library, render, save_skill, SKILLS_PATH
 from ledger import update, LEDGER_FILE
+from judge import judge, no_verdict
 
 FRONTIER_MODEL = "Opus 5.5"   # the name in Slicey's model list
 REPEATS = 3                   # local runs before and after the skill
@@ -46,24 +47,44 @@ def run_task(model, task_id, repeats, skills, dest):
     return Path(shutil.move(str(RESULTS_DIR / new), str(dest / Path(new).name)))
 
 
-# (passes, attempts) of one run, infra errors ignored
-def passes(run_dir):
-    counted, _ = split_infra(load_run(Path(run_dir)))
-    return (sum(bool(r.get("passed")) for r in counted), len(counted))
+# (passes, attempts) of judged records; attempts without a verdict aren't counted
+def passes(records):
+    verdicts = [r["passed"] for r in records if r["passed"] is not None]
+    return (sum(verdicts), len(verdicts))
 
 
 # the shortened chat of the run's first attempt that passed or failed
 # for the skill prompt, None if run has no such attempt or its chat log is missing
-def pick_chat(run_dir, passed):
+def pick_chat(run_dir, records, passed):
     run_dir = Path(run_dir)   # also accepts a string path
-    counted, _ = split_infra(load_run(run_dir))
-    for attempt in counted:
-        if bool(attempt.get("passed")) == passed and attempt.get("chat_log"):
-            log = run_dir / attempt["chat_log"]
+    for record in records:
+        if record.get("passed") is passed and record.get("chat_log"):
+            log = run_dir / record["chat_log"]
             if not log.exists():
                 continue   # e.g. a crashed attempt: try the next one
             return trim_chat(log.read_text(encoding="utf-8"))
     return None
+
+
+# a run's records with the judge's verdict in "passed" (the check's result moves to "checks_passed"),
+# also saved to judge.jsonl. Infra errors are left out; an attempt that didn't finish fails without a Claude call
+def judge_run(run_dir, request):
+    run_dir = Path(run_dir)
+    records, _ = split_infra(load_run(run_dir))
+    for record in records:
+        if record["outcome"] != "finished":
+            verdict = {"passed": False, "reason": record["outcome"]}
+        elif not record.get("scene_text"):
+            verdict = no_verdict("no scene text was saved for this attempt")
+        else:
+            text = (run_dir / record["scene_text"]).read_text(encoding="utf-8")
+            verdict = judge(request, text)
+        record["checks_passed"] = record.get("passed")
+        record["passed"] = verdict["passed"]
+        record["judge"] = verdict
+    lines = [json.dumps(record, ensure_ascii=False) for record in records]
+    (run_dir / "judge.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return records
 
 
 # one new or updated skill from the failed local chat and the frontier's chat: draft, generalization
@@ -163,7 +184,8 @@ def escalate(entry, ledger_file=LEDGER_FILE):
 
     try:
         before = run_task(model, task_id, REPEATS, SKILLS_PATH, esc_dir / "before")
-        before_passes = passes(before)
+        before_records = judge_run(before, entry["request"])
+        before_passes = passes(before_records)
         if before_passes[1] == 0:
             return finish(outcome="infra", before=before_passes)
         if before_passes[0] >= PASS_NEEDED:
@@ -172,10 +194,15 @@ def escalate(entry, ledger_file=LEDGER_FILE):
         # marked before the call: a frontier run that crashes still counts against the daily budget
         update(esc_id, {"frontier_called": True, "before": before_passes}, ledger_file)
         frontier = run_task(FRONTIER_MODEL, task_id, 1, None, esc_dir / "frontier")
-        if passes(frontier)[0] < 1:
+        frontier_records = judge_run(frontier, entry["request"])
+        frontier_passes = passes(frontier_records)
+        if frontier_passes[1] == 0:   # no verdict, e.g. the judge call failed
+            return finish(outcome="infra")
+        if frontier_passes[0] < 1:
             return finish(outcome="frontier_failed")
 
-        local_chat, frontier_chat = pick_chat(before, False), pick_chat(frontier, True)
+        local_chat = pick_chat(before, before_records, False)
+        frontier_chat = pick_chat(frontier, frontier_records, True)
         if local_chat is None or frontier_chat is None:
             return finish(outcome="no_chat")
 
@@ -186,15 +213,18 @@ def escalate(entry, ledger_file=LEDGER_FILE):
                 return finish(outcome="skill_rejected", tries=tries)
             library = candidate_library(skill, esc_dir)
             after = run_task(model, task_id, REPEATS, library, esc_dir / f"after{attempt}")
-            after_passes = passes(after)
+            after_records = judge_run(after, entry["request"])
+            after_passes = passes(after_records)
             tries.append({"skill": skill["name"], "action": skill["action"], "after": after_passes})
+            if after_passes[1] == 0:   # no verdicts: not the model's fault
+                return finish(outcome="infra", tries=tries)
             if after_passes[0] >= PASS_NEEDED:
                 (esc_dir / "skill.json").write_text(json.dumps(skill, indent=2, ensure_ascii=False),
                                                      encoding="utf-8")
                 save_skill(skill)
                 return finish(outcome="accepted", verified=True, skill=skill["name"],
                               action=skill["action"], tries=tries)
-            revision = revision_feedback(skill, after_passes, pick_chat(after, False))
+            revision = revision_feedback(skill, after_passes, pick_chat(after, after_records, False))
         # verified=False only here: the model had a skill and still failed, which counts
         # towards failed_verifications; the other stops aren't the model's fault
         return finish(outcome="not_verified", verified=False, tries=tries)
