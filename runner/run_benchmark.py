@@ -15,7 +15,7 @@ TEST_FILES = RUNNER_DIR.parent / "checks" / "test_files"
 SPLITS_FILE = RUNNER_DIR.parent / "skills" / "splits.json"
 LIBRARY_VERSIONS = RUNNER_DIR.parent / "skills" / "library_version"
 
-def main(model, path, task_ids=None, repeats=1, skills=""):
+def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=None):
     path = TASKS_DIR / path
     if path.suffix == ".json":
         tasks = load_json_tasks(path)
@@ -43,7 +43,7 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
 
     # load skills before the first run at each iteration, so loading them doesn't affect the
     # task completion time
-    send_warmup_prompt(model, skills)
+    send_warmup_prompt(model, skills, mode, budget)
 
     for repeat in range(1, repeats + 1):
         for task in tasks:
@@ -53,7 +53,7 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
             # Slicer's /slicer/exec returns the value of __execResult as JSON
             # (printed output is not returned), so pass the worker's RESULT there
             scene_file = scenes_dir / f"task{task['id']}_rep{repeat}_outp.mrb"
-            code = build_code(task, model, str(scene_file), skills)
+            code = build_code(task, model, str(scene_file), skills, mode, budget)
             start = time.perf_counter()
             try:
                 response = requests.post(
@@ -86,6 +86,8 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
             record["repeat"] = repeat
             record["skills"] = skills
             record["skills_hash"] = library_hash
+            record["skills_mode"] = mode
+            record["skills_budget"] = budget
             record["skills_version"] = library_version
             record["machine"] = bench_computer
             record["run_id"] = run_id
@@ -98,13 +100,15 @@ def main(model, path, task_ids=None, repeats=1, skills=""):
 
 # code that Slicer runs for one task: the worker reads the task from env variables
 # and returns its RESULT through __execResult
-def build_code(task, model, scene_file, skills):
+def build_code(task, model, scene_file, skills, mode, budget):
     return (
         "import os, runpy\n"
         f"os.environ['SLICER_BENCH_TASK_JSON'] = {json.dumps(task)!r}\n"
         f"os.environ['SLICER_BENCH_MODEL'] = {model!r}\n"
         f"os.environ['SLICER_BENCH_SCENE_FILE'] = {scene_file!r}\n"
         f"os.environ['SLICER_BENCH_SKILLS'] = {skills!r}\n"
+        f"os.environ['SLICER_BENCH_SKILLS_MODE'] = {mode!r}\n"
+        f"os.environ['SLICER_BENCH_SKILLS_BUDGET'] = {str(budget or '')!r}\n"
         # no attribution header, so every task starts with the same prompt and hits LM Studio's cache
         "os.environ['CLAUDE_CODE_ATTRIBUTION_HEADER'] = '0'\n"
         f"__execResult = runpy.run_path({str(Worker)!r}, run_name='__main__')['RESULT']\n"
@@ -113,9 +117,9 @@ def build_code(task, model, scene_file, skills):
 
 # the first request after the model loads has an empty prompt cache, so LM Studio
 # processes the whole system prompt (~40-90 s); one untimed request before the tasks fills it
-def send_warmup_prompt(model, skills):
+def send_warmup_prompt(model, skills, mode, budget):
     task = {"id": "warmup", "prompt": "Reply with only OK. Do not call any tools."}
-    code = build_code(task, model, "", skills)  # empty scene file: nothing is saved
+    code = build_code(task, model, "", skills, mode, budget)  # empty scene file: nothing is saved
     start = time.perf_counter()
     try:
         response = requests.post("http://localhost:2016/slicer/exec", data=code, timeout=300)
@@ -250,6 +254,11 @@ if __name__ == "__main__":
     p.add_argument("--split", choices=["train", "val", "test"], help="run only split x from skills/splits.json")
     p.add_argument("--skills", help="folder with the skills to use (default: no skills), eg skills/library")
     p.add_argument("--repeats", type=int, default=1, help="run each task N times")
+    p.add_argument("--skills_mode", choices=["full", "bm25", "index", "hybrid"], default="full",
+                   help="how skills reach the model: full = the whole library, bm25 = the best matches for the task, "
+                        "index = a list the model opens skills from, hybrid = bm25 plus the index of the rest")
+    p.add_argument("--skills_budget", type=int,
+                   help="max characters of whole skills in the prompt, needed for bm25 and hybrid, eg 12000")
     args = p.parse_args()
     if args.tasks and args.split:
         p.error("use either --tasks or --split, not both")
@@ -261,6 +270,11 @@ if __name__ == "__main__":
     else:
         selected_ids = None
 
+    if args.skills_mode != "full" and not args.skills:
+        p.error(f"--skills_mode {args.skills_mode} needs --skills")
+    if args.skills_mode in ("bm25", "hybrid") and not args.skills_budget:
+        p.error(f"--skills_mode {args.skills_mode} needs --skills_budget")
+
     selected_skills = ""
     if args.skills:
         folder = Path(args.skills).resolve()
@@ -269,4 +283,4 @@ if __name__ == "__main__":
         selected_skills = str(folder)
     main(model=args.model, path=args.file,
          task_ids = selected_ids,
-         repeats=args.repeats, skills=selected_skills)
+         repeats=args.repeats, skills=selected_skills, mode=args.skills_mode, budget=args.skills_budget)
