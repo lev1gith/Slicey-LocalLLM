@@ -45,3 +45,17 @@ def final_verdict(judge_reply_verdict):
     if passed is None:
         result["error"] = f"the judge couldn't tell: {result['reason']}"
     return result
+
+
+# the full prompt for judge, judge.md with the request, the scene text and any checkpoints filled in
+# the scene goes in last, because it can contain any text
+def build_prompt(request, scene_text, checkpoints=()):
+    judge_file = Path(PROMPTS_DIR / "judge.md").read_text(encoding="utf-8")
+    section = ""
+    if checkpoints:
+        numbered = [f"{i}. {text}" for i, text in enumerate(checkpoints, 1)]
+        section = "\n# Checkpoints\n\n" + "\n".join(numbered) + "\n"
+
+    return (judge_file.replace("{REQUEST}", request)
+                      .replace("{CHECKPOINTS}", section)
+                      .replace("{SCENE}", scene_text))
