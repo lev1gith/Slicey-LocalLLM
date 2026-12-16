@@ -8,6 +8,7 @@ import numpy as np
 from pathlib import Path
 from vtk.util import numpy_support as ns
 
+MAX_CHARS = 2000
 MAX_ROWS = 20  # table rows shown to the judge
 DATA_CLASSES = ("vtkMRMLVolumeNode", "vtkMRMLSegmentationNode", "vtkMRMLModelNode",
                 "vtkMRMLMarkupsNode", "vtkMRMLTableNode")
@@ -114,3 +115,27 @@ def data_facts():
     if not data_entries:
         return "(no data nodes)"
     return "\n\n".join(data_entries)
+
+
+# list the files the model created during the task so we can pass it to the judge
+def output_files(folder):
+    file_types = [".txt", ".csv", ".json"]
+    if folder is None or not Path(folder).is_dir(): return "(none)"
+    lines = []
+    for file in sorted(Path(folder).rglob("*")):
+        if not file.is_file() or file.name.startswith("."):
+            continue
+        lines.append(f"{file.relative_to(folder)}, {file.stat().st_size} bytes")
+        if file.suffix in file_types:
+            lines.append(file.read_text(encoding="utf-8", errors="replace")[:MAX_CHARS])
+
+    if not lines:
+        return "(none)"
+    return "\n".join(lines)
+
+
+# everything the judge sees about the result: the scene, the data in it and the exported files
+def scene_text(outputs_folder=None):
+    return (f"## Scene (XML)\n{scene_xml()}\n\n"
+            f"## Data\n{data_facts()}\n\n"
+            f"## Output files\n{output_files(outputs_folder)}")
