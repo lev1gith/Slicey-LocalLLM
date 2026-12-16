@@ -59,3 +59,26 @@ def build_prompt(request, scene_text, checkpoints=()):
     return (judge_file.replace("{REQUEST}", request)
                       .replace("{CHECKPOINTS}", section)
                       .replace("{SCENE}", scene_text))
+
+
+# a result without a verdict never counts as a pass
+def no_verdict(error):
+    return {"passed": None, "reason": "", "checkpoints": [], "error": error}
+
+
+# ask claude whether the scene shows that the request was carried out
+def judge(request, scene_text, checkpoints=(), model=JUDGE_MODEL):
+    try:
+        reply = ask(build_prompt(request, scene_text, checkpoints), model=model)
+    except RuntimeError as e:
+        return no_verdict(str(e))
+
+    data = parse_reply(reply)
+    if data is None:
+        return no_verdict(f"The judge's reply isn't valid JSON: {reply[:200]!r}")
+
+    answered = len(data.get("checkpoints") or [])
+    if answered != len(checkpoints):
+        return no_verdict(f"the judge answered {answered} of {len(checkpoints)}")
+
+    return final_verdict(data)
