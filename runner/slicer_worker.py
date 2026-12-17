@@ -45,6 +45,12 @@ def main():
     widget = slicer.modules.slicey.widgetRepresentation().self()
     combo = widget.ui.modelComboBox
 
+    # the model list only shows the selected backend's models (local server, Claude subscription, ...)
+    backends = widget.ui.backendComboBox
+    for i in range(backends.count):
+        if combo.findText(model_name) >= 0:
+            break
+        backends.currentIndex = i   # Slicey refills the model list for this backend
     if combo.findText(model_name) < 0:
         raise ValueError(f"Model not listed in slicey: {model_name}")
 
