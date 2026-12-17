@@ -1,0 +1,11 @@
+[
+  {
+    "action": "add",
+    "name": "switch_view_layout",
+    "description": "Use when the user wants the Slicer view layout changed (four-up, conventional, a single slice or 3D view, tabbed, etc.) or wants to know the current layout",
+    "category": "view",
+    "sources": ["esc-0001"],
+    "reason": "The small model guessed nonexistent layout-manager methods and passed layout names as strings, not knowing that layouts are integer constants on slicer.vtkMRMLLayoutNode set with lm.setLayout(...) and read back from the lm.layout attribute.",
+    "body": "Every layout is an integer constant on the class `slicer.vtkMRMLLayoutNode`, named `SlicerLayout...View`. Switch with `lm.setLayout(constant)`, where `lm = slicer.app.layoutManager()`. Read the active layout from `lm.layout`. It is an int attribute, not a method, so don't call `lm.layout()`. Don't iterate over it.\n\nPass the constant itself, never a string. Copy the name the user gave into `slicer.vtkMRMLLayoutNode.<Name>`. Single-view layouts follow the pattern `SlicerLayoutOneUp<Red|Yellow|Green>SliceView` and `SlicerLayoutOneUp3DView`. Other common ones are `SlicerLayoutFourUpView`, `SlicerLayoutConventionalView` and `SlicerLayoutTabbed3DView`. If you are unsure of a name, list the constants once with one filtered `dir()` call.\n\nThese do NOT exist: `lm.currentLayout()`, `lm.setActiveLayout`, `lm.layout().GetName()`, `layout.setWidgetOrder`, `lm.setLayout('SomeName')` with a string. Don't build a custom layout XML when a built-in constant exists. Never write `try:` without an `except` block.\n\n```python\nlm = slicer.app.layoutManager()\nwanted = slicer.vtkMRMLLayoutNode.SlicerLayoutFourUpView\nlm.setLayout(wanted)\nslicer.app.processEvents()\nprint(lm.layout, wanted, lm.layout == wanted)\n# find names: print([c for c in dir(slicer.vtkMRMLLayoutNode) if c.startswith('SlicerLayout')])\n```\n\nBefore replying, confirm that the printed `lm.layout` equals the constant you set. Then tell the user which layout is now active."
+  }
+]
