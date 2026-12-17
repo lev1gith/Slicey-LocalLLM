@@ -62,7 +62,7 @@ Slicey-LocalLLM/
 │   └── slicer_worker.py   # runs inside Slicer: resets the scene, prompts Slicey, waits, runs the check
 ├── checks/
 │   ├── checkManager.py    # finds the check for a task id and runs it (CheckContext helpers)
-│   ├── checkLoad.py       # checks for the loading tasks (01–08)
+│   ├── check*.py          # the checks, one file per category (checkLoad.py, checkSegment.py, …)
 │   └── test_files/        # fixtures the prompts refer to (see test_files/README.md)
 │       └── outputs/       # where tasks write files; emptied before every task
 ├── tasks/
@@ -87,12 +87,12 @@ Slicey-LocalLLM/
    - switches to a new, empty DICOM database. Your own database is reopened when the task ends;
    - sets Slicey's shared folders to `checks/test_files/outputs` (read-write) and `checks/test_files` (read-only). Slicey lists the shared folders in its system prompt, so every model gets the same prompt. `outputs/` has to be writable: when the export path was in a read-only folder, Opus refused to save there. Your own list is put back when the task ends;
    - resets Slicey's conversation and its session token counter;
-   - selects the model;
+   - selects the model. Slicey's model list only shows the models of the selected backend (local server, Claude subscription, …), so the worker switches backends until the model is listed;
    - sends the prompt through `logic.sendUserMessage`.
 4. It waits for Slicey's `turn_finished` event, for up to 150 s. On a timeout it cancels the turn and waits for Slicey to become idle again.
 5. The worker runs the task's check from `checks/` against the scene. If the turn finished, the check decides `passed`. After a timeout the task still counts as failed, but the check runs anyway, once the turn has been cancelled, and its result is recorded separately as `passed_at_timeout`.
 6. The worker reads the task's token usage from Slicey's session counters.
-7. The worker then saves the scene as an `.mrb` file and copies Slicey's chat log for the task into the run folder, and returns the result to the runner. This happens after the check, because saving a scene can change the file paths the checks read.
+7. The worker then writes the scene as text for the Step 4 judge (see [Step 4](#step-4-unknown-tasks)), saves the scene as an `.mrb` file and copies Slicey's chat log for the task into the run folder, and returns the result to the runner. This happens after the check, because saving a scene can change the file paths the checks read.
 8. The runner adds timing and run info, then appends one line to the run's `results.jsonl`.
 
 ### Run output
@@ -106,6 +106,7 @@ results/qwen3-5-4b_2026-11-14T15-02-11/
 └── outputs/
     ├── task01_rep1_outp.mrb   # the scene the model left behind (open in Slicer: File → Load Scene)
     ├── task01_rep1_chat.md    # Slicey's chat log: the code the model ran, its errors and replies
+    ├── task01_rep1_scene.txt  # the scene as text: what the Step 4 judge sees
     └── ...
 ```
 
@@ -128,6 +129,8 @@ Each line of `results.jsonl` is one task attempt:
 | `session_usage` | tokens the task used: `inputTokens`, `outputTokens`, `costUsd`, `costEstimateIncomplete` (see below) |
 | `scene_file`, `chat_log` | the task's saved `.mrb` and chat log, relative to the run folder; `null` if saving failed |
 | `scene_error`, `chat_log_error` | why saving the scene or copying the chat log failed (saving never changes the outcome) |
+| `scene_text`, `scene_text_error` | the scene as text for the Step 4 judge, relative to the run folder, or why writing it failed |
+| `skills_mode`, `skills_budget`, `skills_given`, `skills_opened` | how skills reached the model (see [Skills modes](#skills-modes)): the mode and budget, the skills put in the prompt whole, and the skill files the model opened itself (found in its chat log) |
 
 #### Token usage
 
@@ -144,8 +147,8 @@ Each line of `results.jsonl` is one task attempt:
 
 1. **3D Slicer 5.13** with the **Slicey** extension installed.
 2. **Slicer's Web Server module** running on port **2016**, with the Slicer API (`/slicer/exec`) enabled.
-3. **For the local models:** LM Studio with its local server running and the model loaded. The model name must match the one in Slicey's model list.
-   **For the Opus baseline:** Slicey connected to Claude Code, so `Opus 5.5` appears in Slicey's model list.
+3. **For the local models:** LM Studio with its local server running. The model name must match the one in Slicey's model list (local-server backend). The model doesn't have to be loaded by hand: with LM Studio's just-in-time loading, the first request loads it with the model's default load settings, so set the context length there.
+   **For the Opus baseline:** Slicey connected to Claude Code, so `Opus 5.5` appears in Slicey's model list (Claude subscription backend). The worker switches the backend itself.
 4. **Python 3** with `requests` (`pip install requests`) for the runner. The runner uses your normal Python, not Slicer's.
 
 Check that Slicer's exec endpoint is reachable:
@@ -173,6 +176,8 @@ python runner/run_benchmark.py --help
 | `--split` | none | run only `train`, `val` or `test` from `skills/splits.json` (not together with `--tasks`) |
 | `--skills` | no skills | folder of skill files to put in Slicey's custom instructions, e.g. `skills/library` |
 | `--repeats` | `1` | run each task this many times |
+| `--skills_mode` | `full` | how the skills reach the model: `full`, `bm25`, `index` or `hybrid` (see [Skills modes](#skills-modes)); needs `--skills` |
+| `--skills_budget` | none | max characters of whole skills in the prompt; needed for `bm25` and `hybrid`, e.g. `12000` |
 
 All paths are worked out from the repo's own location, so you can run the runner from any folder. The run folder is printed at the start (`Run <model>_<timestamp> -> results/<model>_<timestamp>`). Each task is written to disk as soon as it finishes, so stopping with Ctrl+C keeps the results collected so far.
 
@@ -236,7 +241,7 @@ Each kept round is a new library version (v1, v2, …), tagged in git as `skills
 
 ### Step 4: Unknown tasks
 
-This is how the library is meant to keep growing in use. An unknown task here means a new *kind* of request that no skill covers, not just a new task set. It works in two modes: a new task in `tasks/` with a check (benchmark), or live use in Slicey (no check).
+This is how the library is meant to keep growing in use. An unknown task here means a new *kind* of request that no skill covers, not just a new task set. It works in two modes: a new task in `tasks/` (benchmark), or live use in Slicey. Neither needs a hand-written check: a judge grades the attempts (step 5).
 
 1. **Try.** The local model tries the request with the library.
 2. **Detect.** The detector answers one question: did the attempt fail? It reads the chat log (timeouts, a failing last call, errors) and, in live use, a "Wrong result" button. It calls no model. A failure is escalated only if:
@@ -245,10 +250,33 @@ This is how the library is meant to keep growing in use. An unknown task here me
    - **there are frontier calls left in the frontier-call budget,** e.g. at most N per day. This caps how often the frontier model is called. It isn't the *skills budget* used by retrieval, which caps how many characters of skills go into the local model's prompt.
 3. **Frontier solves it.** In benchmark mode the local model first gets 3 more tries with the library; if it passes 2, the failure was chance and nothing more happens. Otherwise the scene is restored to its state before the request, Slicey switches to the frontier model, and the same request is sent again, **without** the library, so the skill is written from a clean solution. In live use, this is how the user's task gets done.
 4. **Write a skill.** The frontier model gets the failed local chat, its own working chat and the library, and adds or updates exactly one skill. It also names the skill's category: an existing one if it fits, otherwise a new one, since unknown tasks can be new kinds of task. It goes through the generalization rewrite and the lint, like in Steps 1 and 2. The new skill is tried in a copy of the library; `skills/library/` only changes once it's accepted.
-5. **Verify with the local model.** The scene is restored again and the **local model** reruns the request with the new skill. The frontier model passing isn't enough: the skill has to be usable by a small model. It's kept at 2 of 3 passes; otherwise it goes back to the frontier model once, then it's dropped. Benchmark tasks are verified by their check; live requests by the detector, with the user able to object.
+5. **Verify with the local model.** The scene is restored again and the **local model** reruns the request with the new skill. The frontier model passing isn't enough: the skill has to be usable by a small model. It's kept at 2 of 3 passes; otherwise it goes back to the frontier model once, then it's dropped.
+
+   Every attempt in steps 3 and 5 is graded by a **judge**: a separate Claude call (Sonnet, no tools) that gets the request and a text description of the final scene (the scene's XML plus voxel counts, segment details, markup points, table rows and the files in `outputs/`), and answers pass, fail or can't tell. It sees no chat, so it judges what the model did, not what it said. "Can't tell" or a failed call never counts as a pass, and an attempt without any verdict ends the escalation as `infra`. Live requests can still be marked wrong by the user.
 6. **Regression check.** After every few accepted skills, a validation run judged by the gate (the Step 2 rule). A batch that breaks something is removed.
 
+#### Benchmark mode and live mode
+
+**Benchmark mode** (`run_tasks.py`, working) runs new tasks from `tasks/task_prompts.md`. The local model tries each task once, and the detector reads its chat log. On an escalation, the local model first gets 3 more tries; if the judge passes 2, nothing was missing and it stops. Otherwise Opus runs the task without the library and must pass. Claude then writes or updates one skill from the failed local chat and Opus's chat, and the local model runs 3 more times with that skill. If 2 pass, the skill goes into `skills/library/`. If not, Claude revises it once with the new failed chat, and if that fails too it's dropped. No scene has to be restored: the worker clears the scene and `outputs/` before every run, so every try starts from the same empty scene.
+
+**Live mode** (`watcher.py`, planned) is the same loop around a real user in Slicey. Benchmark mode is driven from the terminal: `run_benchmark.py` sends every task to Slicer's Web Server (`/slicer/exec`), and the worker types the prompt into Slicey itself. In live mode nothing runs from the terminal per request. The user works in Slicer and writes prompts in Slicey's chat panel as usual, and the watcher runs inside Slicer in the background:
+- **Loading:** `watcher.py` is loaded into the running Slicer once, either the same way the runner loads `slicer_worker.py` (a short snippet sent to `/slicer/exec`) or from Slicer's startup script, so it's there whenever Slicer starts. Which of the two isn't decided.
+- **What it hooks into:** it listens to Slicey's events (turn start, tool results, turn end), as the worker does, and adds a "Wrong result" button to the Slicey panel from Python. Slicey itself isn't changed.
+- **Skills:** like the worker, it puts the skills into Slicey's custom instructions, added after the user's own instructions rather than replacing them. For `index` and `hybrid` it also shares the skills folder read-only. How the skills are picked per message in live mode isn't decided yet.
+- **The rest** (detector, ledger, judge, skill writing) is the same Python code as in benchmark mode, called from the watcher. The Claude calls still go through `claude -p`.
+
+The user is waiting, so the order of the loop changes:
+1. Before the request goes to the local model, the watcher saves the scene as a snapshot (`.mrb`).
+2. The local model answers. A failure is noticed by the detector, or by the user pressing "Wrong result".
+3. If the ledger allows an escalation, the watcher restores the snapshot, switches Slicey to Opus and sends the same request again. The judge checks Opus's result on the live scene, and this is what the user gets. There are no "before" runs, since the user shouldn't wait for them.
+4. Claude writes the skill from both chats, as in benchmark mode.
+5. Verifying the skill needs the local model to rerun the request 3 times from the snapshot, and that would take over the user's Slicer. So it waits in a queue until Slicer is free. Each run restores the snapshot first, and Opus's result is put back afterwards, so the user's scene isn't lost. The user can still object to a result later.
+
 Count the frontier calls per request. That's the cost metric: as the library grows, it should fall toward zero.
+
+**Checking the judge against the checks.** Before Step 4 relied on it, the judge graded 80 saved scenes from Steps 2 and 3 that have a check result (finished attempts of tasks that write no files): 40 from odd task ids, used to tune `judge.md` and the scene text, and 40 from even task ids, graded once at the end. It agreed with the check on 40/40 and 40/40, with no false passes. Tuning found one gap: the scene text didn't say which representations a segmentation has (e.g. a closed surface); that was fixed before the final set. Limit: the failed scenes were clear failures (empty scenes, duplicates, wrong names, types or layouts); none was only slightly off, e.g. grown by 3 mm instead of 2.
+
+**First escalation** (`results/part4/esc-0001/`, task 51, qwen): the first attempt timed out, the 3 before runs failed (0/3), Opus solved it in 5 s, and the new skill `switch_view_layout` passed 3/3 after runs (17–21 s each), so it was added to the library.
 
 **Calibrating the detector on the Step 2 runs.** The detector's rules are chosen on runs that already exist, because they're the only attempts where the right answer is known. There are 1,533 attempts with chat logs and check results from 5 models. Validation tasks 16, 26 and 35 are known missing-skill failures: no skill covers them, and Opus solves them. The other failures happened with a skill available, so they show model weakness. This lets a rule be tested before any frontier call is paid for, without Slicer or LM Studio. The limit is that the missing-skill label rests on only 3 tasks.
 
@@ -261,8 +289,8 @@ Slicey has a **Custom instructions** setting, which it appends to the system pro
 ```
 Slicey-LocalLLM/
 ├── runner/
-│   ├── run_benchmark.py   # + --skills, --split
-│   └── slicer_worker.py   # + sets skills as custom instructions
+│   ├── run_benchmark.py   # + --skills, --split, --skills_mode, --skills_budget
+│   └── slicer_worker.py   # + sets skills as custom instructions, writes the scene text
 ├── skills/
 │   ├── splits.json        # frozen task split (test extended once, before any test run)
 │   ├── library/           # one .md per skill, e.g. load_data_file_with_slicer_util.md
@@ -271,10 +299,12 @@ Slicey-LocalLLM/
 │       ├── draft_skills.md            # build.py: evidence -> draft skills
 │       ├── refine_skills.md           # refine.py: training failures -> skill edits
 │       ├── escalate_skill.md          # Step 4: failed local chat + frontier chat -> one skill
+│       ├── judge.md                   # Step 4: request + scene text -> pass, fail or can't tell
 │       └── generalization_rewrite.md  # build.py, refine.py, Step 4: draft skills -> general skills
 └── pipeline/              # diagram box(es) each file implements:
     ├── split.py           # Step 1 "Setup"
-    ├── library.py         # "Skills library V1": load, render, save skills
+    ├── library.py         # "Skills library V1": load, render, save skills; the index for skills modes
+    ├── retrieve.py        # skills modes: which skills go into the prompt (BM25), see Skills modes
     ├── lint.py            # "Leakage lint" / "Lint" (Steps 1, 2, 4)
     ├── failure_summary.py # "training chats" (Step 1), "Setup b" (Step 2)
     ├── llm.py             # every "frontier model" box calls Claude through this
@@ -291,13 +321,13 @@ Slicey-LocalLLM/
 | File | Change |
 |---|---|
 | `run_benchmark.py` | `--skills <folder>` picks the skills folder for the run (default: no skills). `--split train\|val\|test` runs only that split's tasks; it can't be combined with `--tasks`. Every result records the skills folder (`skills`), a hash of the library's content (`skills_hash`, the same wherever the folder is), the matching `skills/library_version/` name (`skills_version`, e.g. `skills-final`), and the computer it ran on (`machine`). |
-| `slicer_worker.py` | Puts the rendered library into Slicey's custom instructions before the prompt, and restores your own instructions afterwards. Every result records the length of the injected text (`skills_chars`). |
+| `slicer_worker.py` | Puts the skills into Slicey's custom instructions before the prompt (the whole library, or what the skills mode picks), and restores your own instructions afterwards. In `index` and `hybrid` mode it also shares the skills folder read-only, so the model can open skill files. Every result records the length of the injected text (`skills_chars`). After each task it writes the scene text for the Step 4 judge. |
 
 **`skills/`: data**
 
 | Path | Contents |
 |---|---|
-| `splits.json` | Which task ids are in training, validation and test. Written once by `split.py`. Training and validation never changed. The test split was extended once, with tasks 41–48 on 2026-12-13, before any test run (the `extended` field). Tasks 49 and 50 are realistic requests without checks, kept for Step 4 and not in any split. |
+| `splits.json` | Which task ids are in training, validation and test. Written once by `split.py`. Training and validation never changed. The test split was extended once, with tasks 41–48 on 2026-12-13, before any test run (the `extended` field). Tasks 49 and 50 are realistic requests without checks, kept for Step 4 and not in any split. So are tasks 51–53, Step 4's first new tasks (one-up Red layout, shrinking a segment, saving an MRHead scene as MRML). |
 | `library_version/` | Copies of tagged libraries (`skills-v1/`, `skills-final/`), exported with `git archive <tag> skills/library \| tar -x -C skills/library_version/<tag> --strip-components=2`. Benchmarks point `--skills` here, so `skills/library/` can keep changing. Never edit them: `skills_hash` would no longer match the tag. |
 | `library/` | The skills, one Markdown file each. A short header gives the `name`, a one-line `description`, the `category` and the training tasks it came from (`sources`). The body is the recipe itself. The library is versioned with git tags (`skills-v1`, `skills-v2`, …), so any result can be traced back to the exact library it ran with. |
 | `prompts/` | The instructions given to the frontier model, with placeholders the pipeline fills in. `build.py` uses `draft_skills.md` and `generalization_rewrite.md`; refinement will get its own. Keeping them as files means they're versioned and can be reviewed like the skills. |
@@ -346,14 +376,20 @@ pipeline/step4-autoskill/
 ├── ledger.py       # escalations.jsonl: every decision; frontier-call budget, no repeat escalations
 ├── escalate.py     # before runs -> frontier redo -> write skill -> lint -> verify with the local model
 ├── run_tasks.py    # benchmark mode: new tasks through the runner, the detector and escalate.py
+├── scene_text.py   # runs inside Slicer: the open scene as text for the judge
+├── judge.py        # request + scene text -> verdict, through Claude (Sonnet)
+├── tune_judge.py   # compares the judge with the checks on saved scenes
 └── watcher.py      # live mode (not written yet): loaded into Slicer like slicer_worker.py; "Wrong result" button
+
+results/judge_tuning/
+└── tune/ final/        # picked.jsonl, scenes/NNN.txt, one judged_<time>.jsonl per judge round
 
 results/part4/
 ├── calibration/        # calibrate.py's report (calibration.md, calibration.json)
 ├── escalations.jsonl   # the ledger: one line per decision (ok, skip or escalate), with its check result and outcome
 ├── requests/           # run_tasks.py's single runs, one per task
 ├── esc-0002/           # one folder per escalation, named after its ledger id
-│   ├── before/         #   3 local runs with the library
+│   ├── before/         #   3 local runs with the library (each run folder also has judge.jsonl: the verdicts)
 │   ├── frontier/       #   the frontier model's run without the library
 │   ├── esc-0002_r1_*   #   skill and rewrite prompts and replies
 │   ├── library/        #   the library copy with the new skill, used by the after runs
@@ -369,14 +405,28 @@ Every decision gets a ledger id, so only some ids have a folder.
 | `signals.py` | the local model fails | Reads one attempt's chat log and record and returns numbers only: calls, Python calls, errors, error kinds (unknown API, syntax, file, other), the longest error streak, `dir()` lookups, whether the last call worked, timeout, time and output tokens. It never sees whether the attempt passed. |
 | `calibrate.py` | — | Computes the signals for every attempt below the given folders, labels each one (passed → ok; failed on an uncovered task → escalate; other failures → suspect) and prints the signals' medians per label and per model. `python pipeline/step4-autoskill/calibrate.py --runs results/part2 --uncovered 16,26,35 --out results/part4/calibration` |
 | `detector.py` | is it a failure, is it worth escalating | `failed(signals)` says whether an attempt failed. `should_escalate` then checks, in order: the model's profile (its pass rate with the library, at least 20%), a similar request escalated before, 3 failed verifications in a row for the model, and the daily budget of 10 frontier calls. The thresholds are constants at the top of the file. |
-| `ledger.py` | — | Reads and writes `escalations.jsonl`. Every decision gets an id (`esc-0001`, …) and is updated in place as the escalation goes on. |
-| `escalate.py` | the frontier model solves it, writes a skill, verify, add to library | The escalation of one ledger entry. Writes its result (`not_needed`, `frontier_failed`, `skill_rejected`, `accepted`, `not_verified`, …) into the ledger, and saves an accepted skill into `library/`. Reuses the Step 1 and 2 code: the refine reply format, the rewrite and `lint.py` (which accepts escalation ids as `sources`). |
+| `ledger.py` | — | Reads and writes `escalations.jsonl`. Every decision gets an id (`esc-0001`, …) and is updated in place as the escalation goes on. An escalation that ended as `infra` doesn't block a retry of similar requests. |
+| `escalate.py` | the frontier model solves it, writes a skill, verify, add to library | The escalation of one ledger entry. `judge_run` grades each run's attempts with the judge (timeouts fail without a Claude call) and writes them to the run's `judge.jsonl`, with the check's result kept as `checks_passed`. Writes the result (`not_needed`, `frontier_failed`, `skill_rejected`, `accepted`, `not_verified`, `infra`, …) into the ledger, and saves an accepted skill into `library/`. Reuses the Step 1 and 2 code: the refine reply format, the rewrite and `lint.py` (which accepts escalation ids as `sources`). Lint blocks a new skill with an existing name; a new skill that only overlaps an existing one is avoided by the prompt alone (Claude sees the whole library and is told to update instead). |
+| `scene_text.py` | — | Run inside Slicer (by the worker, and later the watcher). Returns the scene's XML without saving a file, plus what the XML lacks: volume sizes and value ranges, each segment's voxels, volume, centre and color, a segmentation's representations, markup points in RAS, table rows, and the files in `outputs/` (small text files with their content). |
+| `judge.py` | verify | `judge(request, scene_text)` fills `skills/prompts/judge.md` and asks Claude through `llm.py`. Returns `{passed, reason}`; `passed` is `None` with an `error` when the judge can't tell or the call fails. Optional checkpoints (for multi-step tasks, planned) each get a verdict, and one failed checkpoint fails the task. |
+| `tune_judge.py` | — | Compares the judge with the checks (see [Running Step 4](#running-step-4)). |
 | `run_tasks.py` | the local model tries it | Runs each given task once with the library, lets the detector decide, logs the decision with the check result (which the decision doesn't use, so the ledger also shows how good the detector was), and calls `escalate.py` when needed. |
 | `lint.py` | Lint | Same as in Step 1. |
 
 The new skills are tagged per accepted batch, `skills-s4-01`, `skills-s4-02`, …, starting from the library frozen in Step 3.
 
-To start with, the whole library goes into the prompt. If it gets too long for the small models, the alternative is retrieval: the library sits in a read-only shared folder, the prompt carries only an index of skill names and descriptions, and the model opens the skills it needs with `read_text_file`.
+#### Skills modes
+
+The whole library (about 39,000 characters) is long for small models. `--skills_mode` chooses how the skills reach the model (`pipeline/retrieve.py`, called by the worker):
+
+| Mode | What goes into the prompt |
+|---|---|
+| `full` (default) | the whole library; Steps 1–3 and Step 4's escalations use this |
+| `bm25` | the skills that best match the task prompt (BM25), whole, up to `--skills_budget` characters. The test-file path is replaced by `{TEST_FILES}` before matching, so the path's words don't count |
+| `index` | only an index: each skill's name and description. The skills folder is shared read-only, and the model opens the skills it needs with `read_text_file` |
+| `hybrid` | `bm25`'s skills whole, plus the index of the rest. A skill that's already in the prompt isn't listed again in the index |
+
+Only new runs use the other modes, so no earlier result changes. They're still being compared on the validation tasks; nothing is decided yet.
 
 ### Building the library
 
@@ -447,7 +497,7 @@ If a round is kept, the next round refines from its `train_runs` and is gated ag
 
 #### Round 1 rerun
 
-After round 3, two measurement problems were fixed: Claude Code's attribution header made LM Studio reprocess the whole system prompt the first time each kind of task prompt appeared (50–90 s of the 150 s limit), and the first task of each run paid the same cost on a cold cache (now a warm-up request). A hand-written skill, `discover_slicer_api`, was also added.
+After round 3, two measurement problems were fixed: Claude Code's attribution header made LM Studio reprocess the whole system prompt the first time each kind of task prompt appeared (50–90 s of the 150 s limit), and the first task of each run paid the same cost on a cold cache (now a warm-up request). A hand-written skill, `discover_slicer_api`, was also added. It's the only skill not written by the pipeline: it teaches finding an API with one filtered `dir()` call instead of guessing names, and its sources are the training tasks with the most "has no attribute" errors (18, 25, 38). Its examples avoid layout and effect names, so they can't give away validation tasks 14, 16 and 26.
 
 Round 4 is the first round under the new setup, so round 1's runs were redone with library v2 + `discover_slicer_api`. The new runs are in `round1/train_runs/` and `round1/validation_runs/`; the originals are in `round1/*_old_settings/`. `round1/build/` and `round1/gate.json` are from the original round 1, so the totals in `gate.json` refer to the old runs. Round 4's gate scores the new runs itself(it uses run_gate to score the runs from the folders not gate.json)
 
@@ -491,12 +541,21 @@ python pipeline/step4-autoskill/calibrate.py --runs results/part2 --uncovered 16
 
 To tune it, change the constants at the top of `detector.py` (`ERROR_LIMIT`, `MIN_PASS_RATE`, …) and run both again. On all Step 2 runs (1,603 attempts, round 5 included), `failed()` catches 90% of failures with 98% precision.
 
-**2. Run new tasks.** The tasks and their checks must be in `tasks/` and `checks/`. Slicer, LM Studio and Claude Code must be running, as for a benchmark:
+**2. Check the judge on saved scenes.** Needs no LM Studio, but each set makes 40 Claude (Sonnet) calls, about 5 minutes. The first run of a set picks its scenes and rebuilds their scene texts in a separate headless Slicer (your open Slicer isn't touched); later runs reuse both and only ask the judge again:
+
+```bash
+python pipeline/step4-autoskill/tune_judge.py tune    # odd task ids: rerun after each edit of judge.md
+python pipeline/step4-autoskill/tune_judge.py final   # even task ids: run once, at the end
+```
+
+It prints every disagreement with the judge's reason, then the counts (agree, false pass, false fail, no verdict). False passes matter most.
+
+**3. Run new tasks.** The tasks only need a prompt in `tasks/task_prompts.md`. Slicer with Slicey and LM Studio's server must be running, as for a benchmark, and Claude Code must be logged in (the Opus run goes through Slicey's Claude backend, the judge and the skill writing through `claude -p`):
 
 ```bash
 python pipeline/step4-autoskill/run_tasks.py --model qwen3-5-4b --tasks 51 52 53
 ```
 
-`--profiles` sets the runs the model profiles come from (default: `results/part3/final_skills/test_runs`), and `--ledger` sets another ledger file, e.g. for a trial. It prints one line per task and a total, e.g. `3 tasks: 1 ok, 0 skip, 2 escalated (frontier calls 2, accepted 1)`.
+`--profiles` sets the runs the model profiles come from (default: `results/part3/final_skills/test_runs`), and `--ledger` sets another ledger file, e.g. for a trial. It prints one line per task and a total, e.g. `3 tasks: 1 ok, 0 skip, 2 escalated (frontier calls 2, accepted 1)`. An escalation takes about 20–40 minutes.
 
-**3. Check the result.** Each line of `results/part4/escalations.jsonl` has the decision and its reason, the check result (`passed`), and, for an escalation, the `outcome`, the before and after scores and the skill. An accepted skill is already in `skills/library/`: review it, then commit and tag the batch. Running the same tasks again should not call the frontier model.
+**4. Check the result.** Each line of `results/part4/escalations.jsonl` has the decision and its reason, the check result if the task has one (`passed`, otherwise `null`), and, for an escalation, the `outcome`, the before and after scores (the judge's) and the skill. An accepted skill is already in `skills/library/`: review it, then commit and tag the batch. Running the same tasks again should not call the frontier model, unless the escalation ended as `infra`.
