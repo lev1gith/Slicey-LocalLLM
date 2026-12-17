@@ -148,3 +148,12 @@ Load MRHead example. Show it in 3D view using volume rendering. Create a clippin
 ### 50 — Measure volume
 Load a CTChest.nrrd volume and CTChest.seg.nrrd segmentation
 Measure the volume of the left and right lung
+
+### 51 — Set the one-up Red layout
+Set the Slicer layout to `SlicerLayoutOneUpRedSliceView`, so that only the Red slice view is shown.
+
+### 52 — Shrink a segment
+Load `{TEST_FILES}/islands.seg.nrrd` as `Island Segmentation`. Shrink its `TumorMask` segment by 2 mm and save the result as a separate segment named `TumorMask Shrunk`, preserving the segmentation geometry. Keep the original `TumorMask` unchanged.
+
+### 53 — Save an MRHead scene as MRML
+Load `{TEST_FILES}/MRHead.nrrd` as `MRHead` and `{TEST_FILES}/fiducials.mrk.json` as `Benchmark Fiducials`. Save the scene as `{TEST_FILES}/outputs/mrhead_scene/MRHead.mrml`, with the data files of both nodes saved in that same directory.
