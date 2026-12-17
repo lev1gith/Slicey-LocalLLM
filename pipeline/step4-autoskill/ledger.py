@@ -56,11 +56,12 @@ def calls_today(entries):
 
 
 # an earlier escalated request similar to this one(word overlap >= threshold), or None
-# stops the same kind of requests from being escalated twice
+# stops the same kind of requests from being escalated twice; an "infra" escalation taught nothing,
+# so it doesn't block a retry
 def similar_escalated(request, entries, threshold=0.6):
     words = set(tokenize(request))
     for entry in entries:
-        if entry.get("decision") == "escalate":
+        if entry.get("decision") == "escalate" and entry.get("outcome") != "infra":
             other = set(tokenize(entry.get("request", "")))
 
             if not words | other:
