@@ -53,6 +53,13 @@ def passes(records):
     return (sum(verdicts), len(verdicts))
 
 
+# True when the attempts without a verdict (infra errors, e.g. a Slicer crash) could still change
+# the PASS_NEEDED-of-REPEATS result, so the runs can't decide anything
+def undecided(result):
+    passed, judged = result
+    return passed < PASS_NEEDED and passed + (REPEATS - judged) >= PASS_NEEDED
+
+
 # the shortened chat of the run's first attempt that passed or failed
 # for the skill prompt, None if run has no such attempt or its chat log is missing
 def pick_chat(run_dir, records, passed):
@@ -191,7 +198,7 @@ def escalate(entry, ledger_file=LEDGER_FILE):
         before = run_task(model, task_id, REPEATS, SKILLS_PATH, esc_dir / "before")
         before_records = judge_run(before, entry["request"])
         before_passes = passes(before_records)
-        if before_passes[1] == 0:
+        if undecided(before_passes):
             return finish(outcome="infra", before=before_passes)
         if before_passes[0] >= PASS_NEEDED:
             return finish(outcome="not_needed", before=before_passes)
@@ -221,7 +228,7 @@ def escalate(entry, ledger_file=LEDGER_FILE):
             after_records = judge_run(after, entry["request"])
             after_passes = passes(after_records)
             tries.append({"skill": skill["name"], "action": skill["action"], "after": after_passes})
-            if after_passes[1] == 0:   # no verdicts: not the model's fault
+            if undecided(after_passes):   # too many attempts lost: not the model's fault
                 return finish(outcome="infra", tries=tries)
             if after_passes[0] >= PASS_NEEDED:
                 (esc_dir / "skill.json").write_text(json.dumps(skill, indent=2, ensure_ascii=False),
