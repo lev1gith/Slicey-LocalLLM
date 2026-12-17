@@ -98,8 +98,9 @@ def judge_run(run_dir, request):
 # one new or updated skill from the failed local chat and the frontier's chat: draft, generalization
 # rewrite, lint, with a redraft if lint rejects it. Returns the skill unsaved, or None.
 # revision: what went wrong in the "after" runs of the previous try, for the second try.
-# Claude names the category of a new skill, from the existing ones or a new one
-def write_skill(request, local_chat, frontier_chat, esc_id, build_dir, revision=""):
+# Claude names the category of a new skill, from the existing ones or a new one.
+# attempt: 1 for the first skill, 2 for the revision; it's in the file names, so a revision keeps the first try's files
+def write_skill(request, local_chat, frontier_chat, esc_id, build_dir, revision="", attempt=1):
     build_dir = Path(build_dir)
     build_dir.mkdir(parents=True, exist_ok=True)
     library = load_library()
@@ -117,7 +118,7 @@ def write_skill(request, local_chat, frontier_chat, esc_id, build_dir, revision=
     feedback = ""
     failed = []
     for round_no in range(1, MAX_ROUNDS + 1):
-        label = f"{esc_id}_r{round_no}"
+        label = f"{esc_id}_t{attempt}_r{round_no}"
         prompt = base.replace("{LINT_FEEDBACK}", feedback)
         changes = parse_actions(call_claude(build_dir, f"{label}_skill", prompt), None, library)
         # the prompt asks for exactly one change; keep the first add/update if it sent more
@@ -150,11 +151,12 @@ def write_skill(request, local_chat, frontier_chat, esc_id, build_dir, revision=
     return None
 
 
-# the library the "after" runs use: a copy of base plus the new or updated skill, in esc_dir/library.
+# the library the "after" runs use: a copy of base plus the new or updated skill, in esc_dir/library<attempt>
+# (library1, library2), so the revision doesn't overwrite the first try's library.
 # skills/library itself is never changed here. Returns the folder.
-def candidate_library(skill, esc_dir, base=SKILLS_PATH):
-    dest = Path(esc_dir) / "library"
-    # a revision starts from a clean copy, so a renamed skill of the first try doesn't stay in it
+def candidate_library(skill, esc_dir, base=SKILLS_PATH, attempt=1):
+    dest = Path(esc_dir) / f"library{attempt}"
+    # always a clean copy of base, so a renamed skill of an earlier try can't stay in it
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
@@ -220,10 +222,10 @@ def escalate(entry, ledger_file=LEDGER_FILE):
 
         revision, tries = "", []
         for attempt in range(1, MAX_TRIES + 1):
-            skill = write_skill(entry["request"], local_chat, frontier_chat, esc_id, esc_dir, revision)
+            skill = write_skill(entry["request"], local_chat, frontier_chat, esc_id, esc_dir, revision, attempt=attempt)
             if skill is None:
                 return finish(outcome="skill_rejected", tries=tries)
-            library = candidate_library(skill, esc_dir)
+            library = candidate_library(skill, esc_dir, attempt=attempt)
             after = run_task(model, task_id, REPEATS, library, esc_dir / f"after{attempt}")
             after_records = judge_run(after, entry["request"])
             after_passes = passes(after_records)
