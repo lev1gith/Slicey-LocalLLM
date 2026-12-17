@@ -68,7 +68,10 @@ def node_facts(node):
 
     elif node.IsA("vtkMRMLSegmentationNode"):
         segment_ids = node.GetSegmentation().GetSegmentIDs()
-        lines.append(f"{len(segment_ids)} segments")
+        # the XML doesn't say which representations exist (e.g. a requested closed surface)
+        names = [n for n in ("Binary labelmap", "Closed surface", "Fractional labelmap", "Planar contour")
+                 if node.GetSegmentation().ContainsRepresentation(n)]
+        lines.append(f"{len(segment_ids)} segments, representations: {', '.join(names) or 'none'}")
         lines += [segment_facts(node, segment_id) for segment_id in segment_ids]
 
     elif node.IsA("vtkMRMLModelNode"):
