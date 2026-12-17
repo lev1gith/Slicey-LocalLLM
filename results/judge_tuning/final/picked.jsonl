@@ -1,0 +1,40 @@
+{"run_dir": "results/part2/round3/validation_runs/mistralai_ministral-3-3b_2026-12-06T12-23-01", "task_id": "04", "repeat": 2, "scene_file": "outputs/task04_rep2_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round4/validation_runs/nvidia_nemotron-3-nano-4b_2026-12-12T10-45-22", "task_id": "04", "repeat": 1, "scene_file": "outputs/task04_rep1_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round0/validation_runs/qwen3-5-4b_2026-11-30T11-14-07", "task_id": "02", "repeat": 1, "scene_file": "outputs/task02_rep1_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round3/validation_runs/mistralai_ministral-3-3b_2026-12-06T12-23-01", "task_id": "22", "repeat": 3, "scene_file": "outputs/task22_rep3_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part3/no_skills/test_runs/Opus 5.5_2026-12-13T16-25-54", "task_id": "30", "repeat": 3, "scene_file": "outputs/task30_rep3_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round0/validation_runs/qwen3-5-4b_2026-11-30T11-14-07", "task_id": "22", "repeat": 3, "scene_file": "outputs/task22_rep3_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round1/train_runs_old_settings/qwen3-5-4b_2026-12-04T22-24-27", "task_id": "18", "repeat": 2, "scene_file": "outputs/task18_rep2_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round1/validation_runs_old_settings/qwen3-5-4b_2026-12-04T19-30-42", "task_id": "22", "repeat": 3, "scene_file": "outputs/task22_rep3_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round4/validation_runs/qwen3-5-4b_2026-12-12T10-05-34", "task_id": "04", "repeat": 2, "scene_file": "outputs/task04_rep2_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-11T14-49-10", "task_id": "18", "repeat": 1, "scene_file": "outputs/task18_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round0/validation_runs/llama-3.2-3b-instruct_2026-12-01T22-09-08", "task_id": "14", "repeat": 3, "scene_file": "outputs/task14_rep3_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round0/train_runs/qwen3-5-4b_2026-12-02T17-50-35", "task_id": "12", "repeat": 3, "scene_file": "outputs/task12_rep3_outp.mrb", "checks_passed": true}
+{"run_dir": "results/nvidia_nemotron-3-nano-4b_2026-11-27T18-37-44", "task_id": "08", "repeat": 1, "scene_file": "outputs/task08_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round1/train_runs/qwen3-5-4b_2026-12-10T22-34-43", "task_id": "32", "repeat": 2, "scene_file": "outputs/task32_rep2_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round1/train_runs_old_settings/qwen3-5-4b_2026-12-04T22-24-27", "task_id": "28", "repeat": 3, "scene_file": "outputs/task28_rep3_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round1/train_runs_old_settings/nvidia_nemotron-3-nano-4b_2026-12-04T23-47-32", "task_id": "20", "repeat": 1, "scene_file": "outputs/task20_rep1_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round1/train_runs_old_settings/qwen3-5-4b_2026-12-04T22-24-27", "task_id": "20", "repeat": 2, "scene_file": "outputs/task20_rep2_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round1/train_runs/mistralai_ministral-3-3b_2026-12-11T14-49-10", "task_id": "10", "repeat": 2, "scene_file": "outputs/task10_rep2_outp.mrb", "checks_passed": false}
+{"run_dir": "results/Opus 5.5_2026-11-29T12-34-07", "task_id": "32", "repeat": 1, "scene_file": "outputs/task32_rep1_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round1/train_runs_old_settings/qwen3-5-4b_2026-12-04T22-24-27", "task_id": "28", "repeat": 2, "scene_file": "outputs/task28_rep2_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part3/no_skills/test_runs/Opus 5.5_2026-12-13T16-25-54", "task_id": "44", "repeat": 3, "scene_file": "outputs/task44_rep3_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round2/validation_runs/llama-3.2-3b-instruct_2026-12-05T17-14-02", "task_id": "04", "repeat": 1, "scene_file": "outputs/task04_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round1/train_runs_old_settings/mistralai_ministral-3-3b_2026-12-05T02-16-37", "task_id": "06", "repeat": 3, "scene_file": "outputs/task06_rep3_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round1/train_runs_old_settings/nvidia_nemotron-3-nano-4b_2026-12-04T23-47-32", "task_id": "32", "repeat": 1, "scene_file": "outputs/task32_rep1_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round1/validation_runs/granite-4.0-micro_2026-12-11T23-14-33", "task_id": "14", "repeat": 2, "scene_file": "outputs/task14_rep2_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round1/train_runs/nvidia_nemotron-3-nano-4b_2026-12-11T00-36-59", "task_id": "10", "repeat": 1, "scene_file": "outputs/task10_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round1/train_runs/qwen3-5-4b_2026-12-10T22-34-43", "task_id": "20", "repeat": 1, "scene_file": "outputs/task20_rep1_outp.mrb", "checks_passed": true}
+{"run_dir": "results/part2/round3/validation_runs/nvidia_nemotron-3-nano-4b_2026-12-06T11-30-55", "task_id": "04", "repeat": 1, "scene_file": "outputs/task04_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/mistralai_ministral-3-3b_2026-11-28T22-42-46", "task_id": "02", "repeat": 1, "scene_file": "outputs/task02_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round1/train_runs/llama-3.2-3b-instruct_2026-12-11T17-24-40", "task_id": "06", "repeat": 3, "scene_file": "outputs/task06_rep3_outp.mrb", "checks_passed": false}
+{"run_dir": "results/mistralai_ministral-3-3b_2026-11-28T22-42-46", "task_id": "26", "repeat": 1, "scene_file": "outputs/task26_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round1/validation_runs/mistralai_ministral-3-3b_2026-12-10T20-49-54", "task_id": "26", "repeat": 2, "scene_file": "outputs/task26_rep2_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round0/validation_runs/qwen3-5-4b_2026-11-30T11-14-07", "task_id": "22", "repeat": 2, "scene_file": "outputs/task22_rep2_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part3/final_skills/test_runs/mistralai_ministral-3-3b_2026-12-13T20-33-26", "task_id": "30", "repeat": 2, "scene_file": "outputs/task30_rep2_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round4/validation_runs/granite-4.0-micro_2026-12-12T12-14-07", "task_id": "26", "repeat": 1, "scene_file": "outputs/task26_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round1/train_runs_old_settings/nvidia_nemotron-3-nano-4b_2026-12-04T23-47-32", "task_id": "06", "repeat": 1, "scene_file": "outputs/task06_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round1/validation_runs_old_settings/nvidia_nemotron-3-nano-4b_2026-12-04T20-12-23", "task_id": "02", "repeat": 1, "scene_file": "outputs/task02_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round4/validation_runs/granite-4.0-micro_2026-12-12T12-14-07", "task_id": "14", "repeat": 1, "scene_file": "outputs/task14_rep1_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round1/train_runs/granite-4.0-micro_2026-12-12T00-05-10", "task_id": "20", "repeat": 2, "scene_file": "outputs/task20_rep2_outp.mrb", "checks_passed": false}
+{"run_dir": "results/part2/round1/validation_runs_old_settings/llama-3.2-3b-instruct_2026-12-04T21-33-25", "task_id": "16", "repeat": 1, "scene_file": "outputs/task16_rep1_outp.mrb", "checks_passed": false}
