@@ -1,0 +1,11 @@
+[
+  {
+    "action": "add",
+    "name": "load_sample_data_by_name",
+    "description": "Use when the user wants one of Slicer's built-in Sample Data datasets (e.g. CTChest, MRHead) downloaded and loaded into the scene, optionally under a given node name",
+    "category": "load",
+    "sources": ["esc-0012"],
+    "reason": "The small model didn't know that SampleData.SampleDataLogic().downloadSample(name) downloads and loads a sample by name; it searched for local files and misread sampleDataSources, so this skill gives it the one call, the rename, a check, and how to list valid sample names.",
+    "body": "Sample Data datasets are not files on disk. Don't look for them with `os.path` or in the Slicer app folder, and don't use `slicer.util.loadVolume`. Download and load a sample by its name with the module logic. The logic returns the loaded node. Rename that node with `SetName`.\n\n`import SampleData` works directly. These do NOT work: `slicer.modules.sampledata.logic()`, `slicer.util.downloadSample`, `import slicer.modules.sampledata`.\n\n```python\nimport SampleData\nvol = SampleData.SampleDataLogic().downloadSample('CTChest')\nvol.SetName('MyVolume')\nprint(vol.GetName(), vol.GetClassName(), vol.GetID(), vol.GetImageData().GetDimensions())\nprint([n.GetName() for n in slicer.util.getNodesByClass('vtkMRMLVolumeNode')])\n```\n\nThe sample name is case-sensitive and has no spaces (e.g. `MRHead`, `CTChest`, `CTACardio`). If the name is rejected, list the valid names once. `slicer.modules.sampleDataSources` is a dict whose keys are **categories**, not sample names. Each value is a list of sources with a `sampleName` attribute:\n\n```python\nfor cat, srcs in slicer.modules.sampleDataSources.items():\n    print(cat, [s.sampleName for s in srcs])\n```\n\nDownloading takes time, so call `downloadSample` only once. If a later line fails, fetch the node with `slicer.util.getNode(...)` instead of downloading again. Before replying, confirm that exactly one volume has the requested name and that its dimensions are non-zero."
+  }
+]
