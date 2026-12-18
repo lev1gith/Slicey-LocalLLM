@@ -391,8 +391,8 @@ results/part4/
 ├── esc-0002/           # one folder per escalation, named after its ledger id
 │   ├── before/         #   3 local runs with the library (each run folder also has judge.jsonl: the verdicts)
 │   ├── frontier/       #   the frontier model's run without the library
-│   ├── esc-0002_r1_*   #   skill and rewrite prompts and replies
-│   ├── library/        #   the library copy with the new skill, used by the after runs
+│   ├── esc-0002_t1_r1_* #  skill and rewrite prompts and replies (t = try, r = lint round)
+│   ├── library1/ library2/ # the library copy with each try's skill, used by its after runs
 │   ├── after1/ after2/ #   3 local runs per try (the second try is the one revision)
 │   └── skill.json      #   the accepted skill
 └── regression/         # validation runs after each batch of skills, with gate.json (not written yet)
