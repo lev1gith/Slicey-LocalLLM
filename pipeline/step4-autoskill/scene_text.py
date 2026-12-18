@@ -10,6 +10,7 @@ from vtk.util import numpy_support as ns
 
 MAX_CHARS = 2000
 MAX_ROWS = 20  # table rows shown to the judge
+MAX_COMPONENTS = 10  # component sizes shown per segment
 DATA_CLASSES = ("vtkMRMLVolumeNode", "vtkMRMLSegmentationNode", "vtkMRMLModelNode",
                 "vtkMRMLMarkupsNode", "vtkMRMLTableNode")
 
@@ -28,7 +29,21 @@ def scene_xml():
             slicer.app.applicationLogic().GetSelectionNode().Modified()
 
 
-# one line for one segment: name, color, size and center, from its voxels
+# sizes of a mask's connected components in voxels, largest first; shows island removal or
+# smoothing results that the total voxel count hides. vtkImageConnectivityFilter joins face neighbours only
+def component_sizes(mask):
+    image = vtk.vtkImageData()
+    image.SetDimensions(mask.shape[::-1])   # numpy is (k, j, i), VTK wants (i, j, k)
+    image.GetPointData().SetScalars(ns.numpy_to_vtk(mask.ravel().astype(np.uint8)))
+    connectivity = vtk.vtkImageConnectivityFilter()
+    connectivity.SetInputData(image)
+    connectivity.SetScalarRange(1, 1)
+    connectivity.SetExtractionModeToAllRegions()
+    connectivity.Update()
+    return sorted(ns.vtk_to_numpy(connectivity.GetExtractedRegionSizes()).tolist(), reverse=True)
+
+
+# one line for one segment: name, color, size, center and component sizes, from its voxels
 def segment_facts(node, segment_id):
     segment = node.GetSegmentation().GetSegment(segment_id)
     color = [round(c, 3) for c in segment.GetColor()]
@@ -54,7 +69,12 @@ def segment_facts(node, segment_id):
     labelmap.GetImageToWorldMatrix(to_ras)
     center = to_ras.MultiplyPoint((i + extent[0], j + extent[2], k + extent[4], 1.0))[:3]
     volume = voxels * float(np.prod(labelmap.GetSpacing()))
-    return f"{text}, {voxels} voxels, {volume:.3f} mm3, center RAS {[round(c, 3) for c in center]}"
+
+    sizes = component_sizes(mask)
+    shown = ", ".join(str(s) for s in sizes[:MAX_COMPONENTS])
+    more = f" and {len(sizes) - MAX_COMPONENTS} more" if len(sizes) > MAX_COMPONENTS else ""
+    return (f"{text}, {voxels} voxels, {volume:.3f} mm3, center RAS {[round(c, 3) for c in center]}, "
+            f"{len(sizes)} face-connected components (voxels, largest first): {shown}{more}")
 
 
 # returns the text for one node, with only what the xml doesn't contain

@@ -11,7 +11,7 @@ from ledger import similar_escalated, failed_verifications, calls_today
 ERROR_LIMIT = 3  # passed attempts have a median of 0 errors; calibration will test other values
 MIN_PASS_RATE = 0.2  # below this pass rate with the library, a new skill can't help the model
 MAX_FAILED_VERIFICATIONS = 3  # escalations in a row whose skill didn't help, before stopping for that model
-DAILY_BUDGET = 10  # max number of frontier calls per day
+DAILY_BUDGET = 50  # max number of frontier calls per day
 SIMILAR = 0.6  # word overlap at which two requests count as the same kind
 
 
