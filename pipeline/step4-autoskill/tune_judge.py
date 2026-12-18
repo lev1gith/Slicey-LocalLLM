@@ -58,6 +58,9 @@ def pick_scenes(set_name, prompts):
 def write_scene_texts(set_dir):
     import runpy
     import slicer
+    sys.path.insert(0, str(ROOT / "pipeline"))
+    from lint import load_prompts
+    prompts = {task["id"]: task["prompt"] for task in load_prompts()}
     scene_text = runpy.run_path(str(Path(__file__).resolve().parent / "scene_text.py"))["scene_text"]
     rows = [json.loads(line) for line in (set_dir / "picked.jsonl").read_text(encoding="utf-8").splitlines()]
     (set_dir / "scenes").mkdir(exist_ok=True)
@@ -65,7 +68,8 @@ def write_scene_texts(set_dir):
         try:
             slicer.mrmlScene.Clear(0)
             slicer.util.loadScene(str(ROOT / row["run_dir"] / row["scene_file"]))
-            text = MRB_NOTE + scene_text()
+            request = prompts[row["task_id"]].replace("{TEST_FILES}", str(TEST_FILES))
+            text = MRB_NOTE + scene_text(TEST_FILES / "outputs", request)   # as the worker builds it
             (set_dir / "scenes" / f"{n:03d}.txt").write_text(text, encoding="utf-8")
         except Exception as e:
             print(f"scene {n} ({row['run_dir']}/{row['scene_file']}) failed: {e!r}")
