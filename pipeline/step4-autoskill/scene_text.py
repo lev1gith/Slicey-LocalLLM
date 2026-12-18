@@ -2,6 +2,7 @@
 # it runs inside Slicer and does the same in benchmark and live mode
 
 
+import re
 import slicer
 import vtk
 import numpy as np
@@ -11,6 +12,18 @@ from vtk.util import numpy_support as ns
 MAX_CHARS = 2000
 MAX_ROWS = 20  # table rows shown to the judge
 MAX_COMPONENTS = 10  # component sizes shown per segment
+# file types a request can name, for "Input files": suffix -> (node class, storage node class)
+INPUT_READERS = {
+    ".seg.nrrd": ("vtkMRMLSegmentationNode", "vtkMRMLSegmentationStorageNode"),
+    ".nrrd": ("vtkMRMLScalarVolumeNode", "vtkMRMLVolumeArchetypeStorageNode"),
+    ".nii.gz": ("vtkMRMLScalarVolumeNode", "vtkMRMLVolumeArchetypeStorageNode"),
+    ".nii": ("vtkMRMLScalarVolumeNode", "vtkMRMLVolumeArchetypeStorageNode"),
+    ".stl": ("vtkMRMLModelNode", "vtkMRMLModelStorageNode"),
+    ".obj": ("vtkMRMLModelNode", "vtkMRMLModelStorageNode"),
+    ".vtk": ("vtkMRMLModelNode", "vtkMRMLModelStorageNode"),
+    ".mrk.json": ("vtkMRMLMarkupsFiducialNode", "vtkMRMLMarkupsJsonStorageNode"),
+}
+PATH = re.compile(r"/[^\s`'\"]+")  # an absolute path in the request
 DATA_CLASSES = ("vtkMRMLVolumeNode", "vtkMRMLSegmentationNode", "vtkMRMLModelNode",
                 "vtkMRMLMarkupsNode", "vtkMRMLTableNode")
 
@@ -140,6 +153,39 @@ def data_facts():
     return "\n\n".join(data_entries)
 
 
+# facts about one file on disk, read into a separate scene so Slicer's own scene doesn't change
+def file_facts(path):
+    suffix = next((s for s in INPUT_READERS if path.name.lower().endswith(s)), None)
+    if suffix is None:
+        return "(not read: unsupported file type)"
+    node_class, storage_class = INPUT_READERS[suffix]
+    scene = slicer.vtkMRMLScene()
+    # a new scene doesn't know the classes modules register (markups), so make the nodes directly
+    node, storage = getattr(slicer, node_class)(), getattr(slicer, storage_class)()
+    scene.AddNode(node)
+    scene.AddNode(storage)
+    storage.SetFileName(str(path))
+    if not storage.ReadData(node):
+        return "(could not read)"
+    return node_facts(node)
+
+
+# the files the request names, as they are on disk: the "before" state of the data it loads,
+# e.g. to see what an edit removed. Files in the outputs folder may be left from an earlier attempt, so skipped
+def input_facts(request, outputs_folder=None):
+    entries = []
+    for match in dict.fromkeys(PATH.findall(request)):
+        path = Path(match.rstrip(".,;:)"))
+        if not path.is_file() or (outputs_folder and Path(outputs_folder) in path.parents):
+            continue
+        try:
+            facts = file_facts(path)
+        except Exception as e:
+            facts = f"could not read: {e!r}"
+        entries.append(f"{path.name}\n{facts}")
+    return "\n\n".join(entries) or "(none)"
+
+
 # list the files the model created during the task so we can pass it to the judge
 def output_files(folder):
     file_types = [".txt", ".csv", ".json"]
@@ -157,8 +203,12 @@ def output_files(folder):
     return "\n".join(lines)
 
 
-# everything the judge sees about the result: the scene, the data in it and the exported files
-def scene_text(outputs_folder=None):
-    return (f"## Scene (XML)\n{scene_xml()}\n\n"
+# everything the judge sees about the result: the scene, the data in it, the exported files and,
+# given the request, the input files it names
+def scene_text(outputs_folder=None, request=None):
+    text = (f"## Scene (XML)\n{scene_xml()}\n\n"
             f"## Data\n{data_facts()}\n\n"
             f"## Output files\n{output_files(outputs_folder)}")
+    if request is not None:
+        text += f"\n\n## Input files\n{input_facts(request, outputs_folder)}"
+    return text
