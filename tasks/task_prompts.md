@@ -169,3 +169,24 @@ Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT`. Resample it to 2 mm iso
 
 ### 57 — Change a volume's color map
 Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT` and display it with the `Iron` color map instead of grayscale.
+
+### 58 — Set window and level on MRHead
+Load `{TEST_FILES}/MRHead.nrrd` as `MRHead` and set its display window to 120 and level to 60.
+
+### 59 — Move the Green slice view
+Load `{TEST_FILES}/MRHead.nrrd` as `MRHead`, show it in the Green slice view, and move that view to a physical offset of -12 mm.
+
+### 60 — Overlay a label map in the Yellow view
+Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT` and `{TEST_FILES}/labelmap.nrrd` as a label map volume named `Overlay Labels`. In the Yellow slice view, show `Benchmark CT` as the background and `Overlay Labels` as the label layer, with label opacity 0.35.
+
+### 61 — Export a segment to a label map node
+Load `{TEST_FILES}/islands.seg.nrrd` as `Island Segmentation`. Export its `TumorMask` segment into a new label map volume named `TumorMask Labelmap` in the scene. Keep the segmentation unchanged.
+
+### 62 — Load MRBrainTumor1 sample data
+Use Slicer's Sample Data module to download and load the sample data named `MRBrainTumor1`. Name the resulting volume `Brain Tumor`.
+
+### 63 — Create a ball segment
+Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT`. Create a segmentation named `Ball Segmentation` using `Benchmark CT` as its source volume, and add a segment named `Ball` that contains every voxel of `Benchmark CT` whose center lies within 4 mm of RAS (-28, -20, 14).
+
+### 64 — Remove islands below 10 voxels
+Load `{TEST_FILES}/islands.seg.nrrd` as `Island Segmentation`. In its `TumorMask` segment, remove connected components smaller than 10 voxels and keep components of 10 voxels or larger.
