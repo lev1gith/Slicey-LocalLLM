@@ -4,6 +4,7 @@ Synthetic benchmark fixtures
 - MRHead.nrrd and brain.nii.gz: existing MRI volume fixtures.
 - dicom_series/: three-slice explicit-VR CT series (description: Synthetic Test CT).
 - islands.seg.nrrd: one TumorMask segment with one large component and three isolated voxels.
+- islands_sizes.seg.nrrd: one TumorMask segment on benchmark_ct's geometry with islands of 125, 40, 12, 6, 3 and 1 voxels, at least 2 voxels apart, so a size threshold changes the result (Step 4 task 64).
 - labelmap.nrrd: unsigned-char labelmap with labels 1 and 2.
 - sphere_model.stl: small closed triangulated sphere surface.
 - fiducials.mrk.json: three RAS fiducials.
