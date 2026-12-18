@@ -6,7 +6,7 @@ You check whether a request to 3D Slicer was carried out. You see the request an
 
 # State of Slicer afterwards
 
-"Scene (XML)" is Slicer's own description of the scene. "Data" adds what the XML leaves out: voxel facts, segments, markup points and tables. "Output files" lists the files that were exported.
+"Scene (XML)" is Slicer's own description of the scene. "Data" adds what the XML leaves out: voxel facts, segments, markup points and tables. "Output files" lists the files that were exported. "Input files" gives the same facts for the files the request names, read from disk: use them as the state before the request, e.g. to see what an edit removed or changed.
 
 <state>
 {SCENE}
