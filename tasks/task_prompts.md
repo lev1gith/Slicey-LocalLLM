@@ -157,3 +157,15 @@ Load `{TEST_FILES}/islands.seg.nrrd` as `Island Segmentation`. Shrink its `Tumor
 
 ### 53 — Save an MRHead scene as MRML
 Load `{TEST_FILES}/MRHead.nrrd` as `MRHead` and `{TEST_FILES}/fiducials.mrk.json` as `Benchmark Fiducials`. Save the scene as `{TEST_FILES}/outputs/mrhead_scene/MRHead.mrml`, with the data files of both nodes saved in that same directory.
+
+### 54 — Crop a volume with an ROI
+Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT`. Create an ROI named `Crop Box` centered at RAS (-24, -24, 14) with a size of 20 × 20 × 10 mm, and crop `Benchmark CT` to it into a new volume named `Benchmark CT Cropped`. Keep the original volume unchanged.
+
+### 55 — Apply a translation transform
+Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT`. Create a linear transform named `Shift Right 10mm` that moves objects 10 mm to the right (+R), and apply it to `Benchmark CT` without hardening it.
+
+### 56 — Resample a volume
+Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT`. Resample it to 2 mm isotropic spacing into a new volume named `Benchmark CT 2mm`, covering the same region. Keep the original volume unchanged.
+
+### 57 — Change a volume's color map
+Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT` and display it with the `Iron` color map instead of grayscale.
