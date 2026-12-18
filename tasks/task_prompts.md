@@ -189,4 +189,4 @@ Use Slicer's Sample Data module to download and load the sample data named `MRBr
 Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT`. Create a segmentation named `Ball Segmentation` using `Benchmark CT` as its source volume, and add a segment named `Ball` that contains every voxel of `Benchmark CT` whose center lies within 4 mm of RAS (-28, -20, 14).
 
 ### 64 — Remove islands below 10 voxels
-Load `{TEST_FILES}/islands.seg.nrrd` as `Island Segmentation`. In its `TumorMask` segment, remove connected components smaller than 10 voxels and keep components of 10 voxels or larger.
+Load `{TEST_FILES}/islands_sizes.seg.nrrd` as `Sized Islands`. In its `TumorMask` segment, remove connected components smaller than 10 voxels and keep components of 10 voxels or larger.
