@@ -34,6 +34,10 @@ def main():
     for name, orientation in (("Red", "Axial"), ("Yellow", "Sagittal"), ("Green", "Coronal")):
         slicer.mrmlScene.GetNodeByID(f"vtkMRMLSliceNode{name}").SetOrientation(orientation)
         lm.sliceWidget(name).sliceLogic().SetSliceOffset(0)
+
+    if task.get("start_scene"):  # live mode: the user's scene before the request
+        slicer.util.loadScene(task["start_scene"])
+
     # empty outputs so files from earlier can't pass the checks
     outputs = Path(__file__).resolve().parent.parent / "checks" / "test_files" / "outputs"
     outputs.mkdir(parents=True, exist_ok=True)
