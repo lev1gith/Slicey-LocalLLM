@@ -1,6 +1,7 @@
-# Step 4: escalates one failed request in benchmark mode: local "before" runs, the frontier model's redo
-# without skills, a new or updated skill from both chats, then "after" runs of the local model with a
-# candidate library. Records every step in the ledger. Calls Claude (claude -p) and runs the benchmark.
+# Step 4: escalates one failed request in benchmark mode (escalate): local "before" runs, the frontier model's
+# redo without skills, a new or updated skill from both chats, then "after" runs of the local model with a
+# candidate library; and in live mode (escalate_live), where the frontier model already redid the request
+# in the user's Slicer. Records every step in the ledger. Calls Claude (claude -p) and runs the benchmark.
 import json
 import shutil
 import subprocess
@@ -24,17 +25,27 @@ MAX_TRIES = 2                 # the first skill and one revision
 
 
 # runs one task with the benchmark runner and moves the new run folder into dest; returns its path.
-# skills: a library folder, or None for no skills
-def run_task(model, task_id, repeats, skills, dest):
-    command = [sys.executable, "runner/run_benchmark.py",
-               "--model", model, "--tasks", task_id, "--repeats", str(repeats)]
+# task_args: ["--tasks", id] (a task of tasks/task_prompts.md) or ["--file", path] (live mode's one-task file).
+# skills: a library folder, or None for no skills. slicer_url: the Slicer to run in (None: the runner's default).
+# The runner's output goes line by line to progress: printed in benchmark mode, the status line in live mode
+def run_task(model, task_args, repeats, skills, dest, slicer_url=None, progress=print):
+    # -u: unbuffered, or the lines would only arrive when the runner ends
+    command = [sys.executable, "-u", "runner/run_benchmark.py", "--model", model, *task_args,
+               "--repeats", str(repeats)]
     if skills:
         command += ["--skills", str(skills)]
+    if slicer_url:
+        command += ["--slicer_url", slicer_url]
     start = time.time()
     try:
-        subprocess.run(command, cwd=ROOT, check=True)
+        with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True) as proc:
+            for line in proc.stdout:
+                progress(line.rstrip())
+        if proc.returncode != 0:
+            raise subprocess.CalledProcessError(proc.returncode, command)
     except (subprocess.CalledProcessError, FileNotFoundError):
-        raise SystemExit(f"benchmark failed for {model} on task {task_id}")
+        raise SystemExit(f"benchmark failed for {model} on {' '.join(task_args)}")
 
     # the runner writes to the top of results/: take its newest folder for this model,
     # only if it changed after start (so an older run is never moved by mistake)
@@ -186,6 +197,38 @@ def revision_feedback(skill, after, failed_chat, reasons):
     return "\n".join(parts)
 
 
+# the part benchmark and live mode share: write a skill from the failed local chat and the frontier's chat,
+# try it in after runs, revise it once if needed. run(skills, dest) does the local runs in that mode's way;
+# finish(**fields) writes the outcome to the ledger and returns the entry. An accepted skill goes into skills/library
+def skill_loop(request, local_chat, frontier_chat, esc_id, esc_dir, run, finish, progress=print):
+    revision, tries = "", []
+    for attempt in range(1, MAX_TRIES + 1):
+        progress(f"{esc_id}: writing the skill (try {attempt})")
+        skill = write_skill(request, local_chat, frontier_chat, esc_id, esc_dir, revision, attempt=attempt)
+        if skill is None:
+            return finish(outcome="skill_rejected", tries=tries)
+        library = candidate_library(skill, esc_dir, attempt=attempt)
+        progress(f"{esc_id}: after runs with {skill['name']} (try {attempt})")
+        after = run(library, esc_dir / f"after{attempt}")
+        after_records = judge_run(after, request)
+        after_passes = passes(after_records)
+        progress(f"{esc_id}: after runs passed {after_passes[0]} of {after_passes[1]}")
+        tries.append({"skill": skill["name"], "action": skill["action"], "after": after_passes})
+        if undecided(after_passes):   # too many attempts lost: not the model's fault
+            return finish(outcome="infra", tries=tries)
+        if after_passes[0] >= PASS_NEEDED:
+            (esc_dir / "skill.json").write_text(json.dumps(skill, indent=2, ensure_ascii=False),
+                                                 encoding="utf-8")
+            save_skill(skill)
+            return finish(outcome="accepted", verified=True, skill=skill["name"],
+                          action=skill["action"], tries=tries)
+        reasons = [r["judge"]["reason"] for r in after_records if r["passed"] is False]
+        revision = revision_feedback(skill, after_passes, pick_chat(after, after_records, False), reasons)
+    # verified=False only here: the model had a skill and still failed, which counts
+    # towards failed_verifications; the other stops aren't the model's fault
+    return finish(outcome="not_verified", verified=False, tries=tries)
+
+
 # escalates one ledger entry the detector marked "escalate" (needs id, model, task_id, request):
 # before runs -> frontier redo -> skill -> after runs, with one revision. Writes the outcome to the
 # ledger and returns the entry. An accepted skill is saved into skills/library.
@@ -196,8 +239,11 @@ def escalate(entry, ledger_file=LEDGER_FILE):
     def finish(**fields):
         return update(esc_id, fields, ledger_file)
 
+    def run(skills, dest):
+        return run_task(model, ["--tasks", task_id], REPEATS, skills, dest)
+
     try:
-        before = run_task(model, task_id, REPEATS, SKILLS_PATH, esc_dir / "before")
+        before = run(SKILLS_PATH, esc_dir / "before")
         before_records = judge_run(before, entry["request"])
         before_passes = passes(before_records)
         if undecided(before_passes):
@@ -207,7 +253,7 @@ def escalate(entry, ledger_file=LEDGER_FILE):
 
         # marked before the call: a frontier run that crashes still counts against the daily budget
         update(esc_id, {"frontier_called": True, "before": before_passes}, ledger_file)
-        frontier = run_task(FRONTIER_MODEL, task_id, 1, None, esc_dir / "frontier")
+        frontier = run_task(FRONTIER_MODEL, ["--tasks", task_id], 1, None, esc_dir / "frontier")
         frontier_records = judge_run(frontier, entry["request"])
         frontier_passes = passes(frontier_records)
         if frontier_passes[1] == 0:   # no verdict, e.g. the judge call failed
@@ -220,28 +266,58 @@ def escalate(entry, ledger_file=LEDGER_FILE):
         if local_chat is None or frontier_chat is None:
             return finish(outcome="no_chat")
 
-        revision, tries = "", []
-        for attempt in range(1, MAX_TRIES + 1):
-            skill = write_skill(entry["request"], local_chat, frontier_chat, esc_id, esc_dir, revision, attempt=attempt)
-            if skill is None:
-                return finish(outcome="skill_rejected", tries=tries)
-            library = candidate_library(skill, esc_dir, attempt=attempt)
-            after = run_task(model, task_id, REPEATS, library, esc_dir / f"after{attempt}")
-            after_records = judge_run(after, entry["request"])
-            after_passes = passes(after_records)
-            tries.append({"skill": skill["name"], "action": skill["action"], "after": after_passes})
-            if undecided(after_passes):   # too many attempts lost: not the model's fault
-                return finish(outcome="infra", tries=tries)
-            if after_passes[0] >= PASS_NEEDED:
-                (esc_dir / "skill.json").write_text(json.dumps(skill, indent=2, ensure_ascii=False),
-                                                     encoding="utf-8")
-                save_skill(skill)
-                return finish(outcome="accepted", verified=True, skill=skill["name"],
-                              action=skill["action"], tries=tries)
-            reasons = [r["judge"]["reason"] for r in after_records if r["passed"] is False]
-            revision = revision_feedback(skill, after_passes, pick_chat(after, after_records, False), reasons)
-        # verified=False only here: the model had a skill and still failed, which counts
-        # towards failed_verifications; the other stops aren't the model's fault
-        return finish(outcome="not_verified", verified=False, tries=tries)
+        return skill_loop(entry["request"], local_chat, frontier_chat, esc_id, esc_dir, run, finish)
+    except SystemExit as error:   # run_task: the benchmark failed or its run folder wasn't found
+        return finish(outcome="error", error=str(error))
+
+
+# live mode: escalates the job the watcher wrote after the frontier model redid a request in the user's
+# Slicer (job_file: results/part4/live/esc-NNNN/job.json). Unlike benchmark mode, the frontier model already
+# ran, so its result is judged first, and the local runs start from the user's scene before the request
+# (the job's snapshot) in the background Slicer at slicer_url. Then the same before runs and skill loop.
+# shortcut: the background runs and the judge get only the request, not the earlier chat, so a request that
+# builds on it ("now the left one") fails there whatever the skill says; upgrade by putting the transcript first
+def escalate_live(job_file, slicer_url, progress=print, ledger_file=LEDGER_FILE):
+    job_file = Path(job_file)
+    job = json.loads(job_file.read_text(encoding="utf-8"))
+    esc_id, model, request = job["id"], job["model"], job["request"]
+    esc_dir = job_file.parent
+
+    def finish(**fields):
+        return update(esc_id, fields, ledger_file)
+
+    # the task id "live" has no dash: the runner reads "a-b" as a range of task ids
+    task_file = esc_dir / "task.json"
+    task_file.write_text(json.dumps([{"id": "live", "prompt": request,
+                                      "start_scene": str(ROOT / job["snapshot"])}], ensure_ascii=False),
+                         encoding="utf-8")
+
+    def run(skills, dest):
+        return run_task(model, ["--file", str(task_file)], REPEATS, skills, dest, slicer_url, progress)
+
+    try:
+        progress(f"{esc_id}: judging the frontier model's result")
+        verdict = judge(request, (ROOT / job["frontier_scene"]).read_text(encoding="utf-8"))
+        if verdict["passed"] is None:   # e.g. the judge call failed
+            return finish(outcome="infra", frontier_judge=verdict)
+        if not verdict["passed"]:
+            return finish(outcome="frontier_failed", frontier_judge=verdict)
+
+        progress(f"{esc_id}: before runs")
+        before = run(SKILLS_PATH, esc_dir / "before")
+        before_records = judge_run(before, request)
+        before_passes = passes(before_records)
+        progress(f"{esc_id}: before runs passed {before_passes[0]} of {before_passes[1]}")
+        if undecided(before_passes):
+            return finish(outcome="infra", before=before_passes)
+        if before_passes[0] >= PASS_NEEDED:
+            return finish(outcome="not_needed", before=before_passes)
+        update(esc_id, {"before": before_passes}, ledger_file)
+
+        # a failed before run, as in benchmark mode; the user's own attempt if none has a chat log
+        local_chat = (pick_chat(before, before_records, False)
+                      or trim_chat((ROOT / job["local_chat"]).read_text(encoding="utf-8")))
+        frontier_chat = trim_chat((ROOT / job["frontier_chat"]).read_text(encoding="utf-8"))
+        return skill_loop(request, local_chat, frontier_chat, esc_id, esc_dir, run, finish, progress)
     except SystemExit as error:   # run_task: the benchmark failed or its run folder wasn't found
         return finish(outcome="error", error=str(error))
