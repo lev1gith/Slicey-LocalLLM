@@ -35,7 +35,7 @@ def attempt_signals(run_dir):
 # escalation if the detector asks for it. Returns the final ledger entry, None for an infra error.
 # passed (the check) is logged but not used for the decision, so the ledger shows how good the detector was
 def handle_task(model, task_id, request, profiles, ledger_file):
-    run = run_task(model, task_id, 1, SKILLS_PATH, RESULTS_DIR / "part4" / "requests")
+    run = run_task(model, ["--tasks", task_id], 1, SKILLS_PATH, RESULTS_DIR / "part4" / "requests")
 
     result = attempt_signals(run)
     if result is None:
