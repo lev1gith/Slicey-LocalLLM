@@ -3,8 +3,14 @@
 # The detector reads it to keep frontier calls rare (budget, no repeat escalations, models it doesn't help).
 import json
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 from datetime import datetime, date
+try:
+    import fcntl   # macOS, Linux
+except ImportError:
+    fcntl = None
+    import msvcrt  # Windows
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # pipeline/, for tokenize
 from retrieve import tokenize
 
@@ -12,39 +18,65 @@ from retrieve import tokenize
 LEDGER_FILE = Path(__file__).resolve().parent.parent.parent / "results" / "part4" / "escalations.jsonl"
 
 
-# all entries, oldest first; [] if there's no ledger yet
-def load_ledger(ledger_file=LEDGER_FILE):
+# one process at a time inside: in live mode the watcher (the user's Slicer) and the job process both write
+# the ledger. The lock is a separate file because update() replaces the ledger file itself
+@contextmanager
+def locked(ledger_file):
+    lock = Path(ledger_file).with_suffix(".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock, "a+b") as f:
+        if fcntl:
+            fcntl.flock(f, fcntl.LOCK_EX)   # released when the file closes
+            yield
+        else:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)   # retries for 10 s, then OSError
+            try:
+                yield
+            finally:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+# the entries without taking the lock, for use inside locked()
+def _read(ledger_file):
     if not Path(ledger_file).exists():
         return []
     lines = Path(ledger_file).read_text(encoding="utf-8").splitlines()
     return [json.loads(line) for line in lines if line.strip()]
 
 
+# all entries, oldest first; [] if there's no ledger yet. Locked, so it never sees a half-written line
+# (and on Windows, update() can't replace a file another process has open)
+def load_ledger(ledger_file=LEDGER_FILE):
+    with locked(ledger_file):
+        return _read(ledger_file)
+
+
 # adds one decision to the ledger with the next id (eg esc-0001) and current time, return the entry
 def append(entry, ledger_file=LEDGER_FILE):
-    entry["id"] = f"esc-{len(load_ledger(ledger_file)) + 1:04d}"
-    entry["time"] = datetime.now().isoformat(timespec="seconds")
-
-    Path(ledger_file).parent.mkdir(parents=True, exist_ok=True)
-    with open(ledger_file, "a", encoding="utf-8") as ledger:
-        ledger.write(json.dumps(entry) + "\n")
-
+    with locked(ledger_file):   # the id comes from the count, so counting and writing go together
+        entry["id"] = f"esc-{len(_read(ledger_file)) + 1:04d}"
+        entry["time"] = datetime.now().isoformat(timespec="seconds")
+        with open(ledger_file, "a", encoding="utf-8") as ledger:
+            ledger.write(json.dumps(entry) + "\n")
     return entry
 
 
 # changes one entry in place (eg verified after the verify runs) and rewrites the file
 # KeyError if the id isn't in the ledger
 def update(entry_id, fields, ledger_file=LEDGER_FILE):
-    entries = load_ledger(ledger_file)
-    matches = [entry for entry in entries if entry.get("id") == entry_id]
-    if not matches:
-        raise KeyError(f"no ledger entry {entry_id}")
-    matches[0].update(fields)
+    with locked(ledger_file):
+        entries = _read(ledger_file)
+        matches = [entry for entry in entries if entry.get("id") == entry_id]
+        if not matches:
+            raise KeyError(f"no ledger entry {entry_id}")
+        matches[0].update(fields)
 
-    # write a temporary file and swap it in, so a crash can't leave a half-written ledger
-    tmp = Path(ledger_file).with_suffix(".tmp")
-    tmp.write_text("".join(json.dumps(entry) + "\n" for entry in entries), encoding="utf-8")
-    tmp.replace(ledger_file)
+        # write a temporary file and swap it in, so a crash can't leave a half-written ledger
+        tmp = Path(ledger_file).with_suffix(".tmp")
+        tmp.write_text("".join(json.dumps(entry) + "\n" for entry in entries), encoding="utf-8")
+        tmp.replace(ledger_file)
     return matches[0]
 
 
