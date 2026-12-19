@@ -275,9 +275,11 @@ def escalate(entry, ledger_file=LEDGER_FILE):
 # Slicer (job_file: results/part4/live/esc-NNNN/job.json). Unlike benchmark mode, the frontier model already
 # ran, so its result is judged first, and the local runs start from the user's scene before the request
 # (the job's snapshot) in the background Slicer at slicer_url. Then the same before runs and skill loop.
+# before_run() is called before each batch of local runs: the job process waits there while the user is
+# busy, so its runs and the user's requests don't share LM Studio (the Claude steps go on meanwhile).
 # shortcut: the background runs and the judge get only the request, not the earlier chat, so a request that
 # builds on it ("now the left one") fails there whatever the skill says; upgrade by putting the transcript first
-def escalate_live(job_file, slicer_url, progress=print, ledger_file=LEDGER_FILE):
+def escalate_live(job_file, slicer_url, progress=print, ledger_file=LEDGER_FILE, before_run=None):
     job_file = Path(job_file)
     job = json.loads(job_file.read_text(encoding="utf-8"))
     esc_id, model, request = job["id"], job["model"], job["request"]
@@ -293,6 +295,8 @@ def escalate_live(job_file, slicer_url, progress=print, ledger_file=LEDGER_FILE)
                          encoding="utf-8")
 
     def run(skills, dest):
+        if before_run:
+            before_run()
         return run_task(model, ["--file", str(task_file)], REPEATS, skills, dest, slicer_url, progress)
 
     try:
