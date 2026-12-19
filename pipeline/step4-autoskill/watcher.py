@@ -3,6 +3,7 @@
 # Started and stopped by hand from Slicer's Python console (import watcher; watcher.start() / watcher.stop()),
 # never at Slicer startup, so it doesn't react to benchmark runs.
 import slicer
+import qt
 import sys
 import traceback
 from pathlib import Path
@@ -41,6 +42,8 @@ class Watcher:
         self.driving = False
         self.current = None    # the request whose turn is running, see on_turn_started
         self.previous = None   # the last finished request, whose snapshot "Wrong result" may still need
+        self.pending = None    # the escalated request waiting for Retry/Dismiss
+        self.frame = None      # the watcher's part of the Slicey panel, None when not shown
 
     # puts the skills after the user's custom instructions, loads the model profiles and hooks
     # Slicey's events last, so a failure before that leaves Slicey's handler alone
@@ -63,6 +66,7 @@ class Watcher:
 
         self.prev_handler = self.logic.onEvent
         self.logic.onEvent = self.on_event
+        self.add_ui()
 
     # Slicey's events, on Slicer's main thread: Slicey's own panel handler first, then the watcher's part.
     # Turns the watcher runs itself (Opus redo, verification) aren't user requests
@@ -98,7 +102,9 @@ class Watcher:
         if self.own_text is not None:
             Settings.setCustomSystemPromptText(self.own_text)
             OWN_TEXT_FILE.unlink(missing_ok=True)
-        # part 2: stop the poll timer and remove the UI
+
+        if self.frame is not None:
+            self.remove_ui()
 
     # a new request from the user: runs inside sendUserMessage, after the message is in the chat and
     # before any tool runs, so the snapshot is the scene before the request
@@ -189,6 +195,45 @@ class Watcher:
         finally:
             self.previous = current
             self.current = None
+
+    # builds one frame holding the wrong result(from model) button,
+    # the ask row(bar at the bottom asking whether to retry request with Opus, only seen if detector thinks there is an issue)
+    # status line
+    def add_ui(self):
+        self.frame = qt.QFrame()
+        layout = qt.QVBoxLayout(self.frame)
+
+        self.wrong_button = qt.QPushButton("Wrong results from model")
+        self.wrong_button.enabled = False
+        self.wrong_button.clicked.connect(lambda: self.on_wrong_result())
+        layout.addWidget(self.wrong_button)
+
+        self.ask_row = qt.QWidget()
+        row = qt.QHBoxLayout(self.ask_row)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.ask_label = qt.QLabel()
+        self.ask_label.wordWrap = True
+        row.addWidget(self.ask_label, 1)
+
+        retry = qt.QPushButton("Retry with Opus")
+        retry.clicked.connect(lambda: self.on_retry())
+        row.addWidget(retry)
+
+        dismiss = qt.QPushButton("Dismiss")
+        dismiss.clicked.connect(lambda: self.on_dismiss())
+        row.addWidget(dismiss)
+        self.ask_row.hide()
+        layout.addWidget(self.ask_row)
+
+        self.status_label = qt.QLabel()
+        layout.addWidget(self.status_label)
+        self.widget.layout.addWidget(self.frame)
+
+    # takes the frame off Slicey's panel; Qt deletes the buttons with it
+    def remove_ui(self):
+        self.widget.layout.removeWidget(self.frame)
+        self.frame.deleteLater()
+        self.frame = None
 
 
 # starts the watcher once; a second call while it runs only says so
