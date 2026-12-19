@@ -8,7 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # pipeline/, f
 from build import PROMPTS_DIR
 from llm import ask
 
-JUDGE_MODEL = "sonnet"
+# a full id, not the "sonnet" alias: verdicts must not change when Claude Code moves the alias to a newer model
+JUDGE_MODEL = "claude-sonnet-5-5"
 
 
 # Claude's reply as a dict, or None if it isn't the JSON object judge.md asks for

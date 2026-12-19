@@ -2,7 +2,8 @@ import subprocess
 import tempfile
 import os
 
-def ask(prompt, model="opus", timeout=600):
+# model is a full id, not the "opus" alias, so results don't change when Claude Code moves the alias
+def ask(prompt, model="claude-opus-5-5", timeout=600):
     env = {k: v for k, v in os.environ.items()
         if k != "ANTHROPIC_API_KEY"}
     with tempfile.TemporaryDirectory() as tmp:
