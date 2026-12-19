@@ -48,8 +48,8 @@ def load_profiles(folders):
 # whether a failed attempt goes to the frontier model, cheapest checks first.
 # profiles: {model: pass rate with the library} from benchmark runs; a model without one counts as trusted.
 # returns (decision, reason), decision is "ok", "skip" or "escalate"
-def should_escalate(signals, model, request, entries, profiles):
-    if not failed(signals):
+def should_escalate(signals, model, request, entries, profiles, flagged=False):
+    if not flagged and not failed(signals):
         return ("ok", "didn't fail")
 
     model_success_rate = profiles.get(model)
@@ -66,6 +66,9 @@ def should_escalate(signals, model, request, entries, profiles):
 
     if calls_today(entries) >= DAILY_BUDGET:
         return ("skip", f"frontier-call budget used up ({DAILY_BUDGET} per day)")
+
+    if flagged:
+        return ("escalate", "flagged by user")
 
     return ("escalate", "failed")
 
