@@ -4,6 +4,7 @@
 # never at Slicer startup, so it doesn't react to benchmark runs.
 import slicer
 import qt
+import json
 import sys
 import traceback
 from pathlib import Path
@@ -20,12 +21,17 @@ from library import SKILLS_PATH, load_library
 from detector import load_profiles, should_escalate
 from signals import chat_signals
 from ledger import load_ledger, append, update
+from scene_text import scene_text
 
 LIVE_DIR = RESULTS_DIR / "part4" / "live"
 # the user's own custom instructions while the watcher runs, so a Slicer crash can't lose them
 OWN_TEXT_FILE = LIVE_DIR / "own_instructions.txt"
 # run folders with the library, for each model's pass rate (run_tasks.py's default)
 PROFILE_FOLDERS = [RESULTS_DIR / "part3" / "final_skills" / "test_runs"]
+# the frontier model redoes the request in the same chat, so it sees the wrong attempt; it has to be
+# told the scene went back, or it may count on nodes from that attempt
+REDO_PREFIX = ("The previous answer was wrong. The scene has been restored to how it was before this "
+               "request. Do it again: ")
 
 WATCHER = None   # the running watcher, None when stopped
 
@@ -44,6 +50,9 @@ class Watcher:
         self.previous = None   # the last finished request, whose snapshot "Wrong result" may still need
         self.pending = None    # the escalated request waiting for Retry/Dismiss
         self.frame = None      # the watcher's part of the Slicey panel, None when not shown
+        self.skills_text = None   # the user's instructions + the library, put back after a redo
+        self.redoing = None       # the request the frontier model is redoing, see redo()
+        self.user_model = None    # (backend, model id) to switch back to after a redo
 
     # puts the skills after the user's custom instructions, loads the model profiles and hooks
     # Slicey's events last, so a failure before that leaves Slicey's handler alone
@@ -61,7 +70,8 @@ class Watcher:
         OWN_TEXT_FILE.write_text(self.own_text, encoding="utf-8")
 
         skills, _ = skills_prompt(load_library(SKILLS_PATH), "full", "", None, str(SKILLS_PATH))
-        Settings.setCustomSystemPromptText(f"{self.own_text}\n\n{skills}" if self.own_text else skills)
+        self.skills_text = f"{self.own_text}\n\n{skills}" if self.own_text else skills
+        Settings.setCustomSystemPromptText(self.skills_text)
         self.profiles = load_profiles(PROFILE_FOLDERS)
 
         self.prev_handler = self.logic.onEvent
@@ -73,11 +83,15 @@ class Watcher:
     def on_event(self, event, payload):
         if self.prev_handler:
             self.prev_handler(event, payload)
-        if self.driving:
-            return
         # an exception here would surface inside Slicey's own turn handling
         try:
-            if event == "turn_started":
+            if self.driving:
+                if self.redoing is not None:
+                    if event == "turn_finished":
+                        self.on_redo_finished()
+                    elif event == "error":
+                        self.redoing["errors"].append(str(payload))
+            elif event == "turn_started":
                 self.on_turn_started()
             elif event == "turn_finished":
                 self.on_turn_finished()
@@ -91,6 +105,12 @@ class Watcher:
         from SliceyLib import Settings
         if self.driving and self.logic._busy:
             self.logic.cancel()
+        # stopped during a redo (or cancel() didn't finish the turn yet): back to the user's model and library
+        if self.redoing is not None:
+            update(self.redoing["entry_id"], {"outcome": "cancelled"})
+            self.set_model(*self.user_model, self.skills_text)
+            self.redoing = None
+            self.driving = False
 
         if self.logic is not None:
             if self.logic.onEvent == self.on_event:
@@ -259,8 +279,7 @@ class Watcher:
     def on_retry(self):
         self.ask_row.hide()
         request, self.pending = self.pending, None
-        self.status_label.text = f"{request['entry_id']}: retrying with the frontier model comes in part 3"
-        print(f"watcher: {self.status_label.text}")
+        self.redo(request)
 
     # the user said no, or moved on to a new request (no fix needed); nothing will redo it, so its snapshot goes
     def on_dismiss(self):
@@ -290,6 +309,123 @@ class Watcher:
         else:
             self.status_label.text = f"{prev['entry_id']}: not retried ({reason})"
 
+    # switches Slicey's model without the backend dropdown, whose handler would start a new chat.
+    # Instructions and backend change together: Slicey then starts a new agent session with the new
+    # system prompt and passes it the earlier chat. Changing only the instructions would paste the
+    # whole context (the library) into the next message instead
+    def set_model(self, backend, model_id, instructions):
+        from SliceyLib import Settings
+        Settings.setCustomSystemPromptText(instructions)
+        Settings.setBackend(backend)
+        Settings.setBackendModel(backend, model_id)
+
+        combo = self.widget.ui.backendComboBox
+        was_blocked = combo.blockSignals(True)
+        combo.currentIndex = combo.findData(backend)
+        combo.blockSignals(was_blocked)
+        self.widget._populateModels()   # refills the model list, its signals blocked
+
+    # loads the .mrb into an empty scene without moving the user's scene to it (see save_snapshot);
+    # raises if loading fails, with the scene already cleared
+    def restore_scene(self, path):
+        scene = slicer.mrmlScene
+        url, root = scene.GetURL(), scene.GetRootDirectory()
+        try:
+            scene.Clear(0)
+            slicer.util.loadScene(str(path))
+        finally:
+            scene.SetURL(url)
+            scene.SetRootDirectory(root)
+
+    # the frontier model redoes an escalated request in the user's Slicer and chat: the scene goes back
+    # to the snapshot, Slicey switches to the frontier model with only the user's own instructions (no
+    # library, as in benchmark mode, so the skill is written from a clean solution) and the request is
+    # sent again with REDO_PREFIX. on_redo_finished takes over when its turn ends
+    def redo(self, request):
+        from SliceyLib import Settings
+        entry_id = request["entry_id"]
+        frontier = frontier_model()
+        if frontier is None:
+            update(entry_id, {"outcome": "infra", "error": f"{FRONTIER_MODEL} isn't listed by any backend"})
+            self.status_label.text = f"{entry_id}: {FRONTIER_MODEL} isn't in Slicey's model lists, can't retry"
+            return
+
+        esc_dir = LIVE_DIR / entry_id
+        esc_dir.mkdir(parents=True, exist_ok=True)
+        # Clear() comes next, so the scene as it is now (the wrong result plus anything done since) is kept first
+        local_result = self.save_snapshot(esc_dir / "local_result.mrb")
+        if local_result is None:
+            update(entry_id, {"outcome": "infra", "error": "couldn't save the scene before the redo"})
+            self.status_label.text = f"{entry_id}: couldn't save your scene first, so it wasn't touched"
+            return
+
+        backend = Settings.getBackend()
+        self.user_model = (backend, Settings.getBackendModel(backend))
+        try:
+            self.restore_scene(request["snapshot"])
+            # a claude-api turn doesn't use the agent session, so without this the local model's old
+            # session would come back afterwards without the frontier model's turn in it
+            self.logic.closeAgentSession()
+            self.set_model(*frontier, self.own_text)
+            if not self.widget._isConnected():
+                raise RuntimeError(f"{FRONTIER_MODEL}'s backend isn't connected: connect it once in the Slicey panel")
+
+            chat_path = self.logic.chatLogPath
+            self.redoing = {**request, "dir": esc_dir, "errors": [],
+                            "chat_offset": len(Path(chat_path).read_text(encoding="utf-8")) if chat_path else 0}
+            self.driving = True
+            # marked before the call, as in benchmark mode: a redo that crashes still counts against the budget
+            update(entry_id, {"frontier_called": True})
+            # through the panel's Send, so the message shows in the chat like the user's own
+            self.widget.ui.inputEdit.plainText = REDO_PREFIX + request["request"]
+            self.widget.onSendClicked()
+            if not self.logic.isBusy():
+                raise RuntimeError("Slicey didn't start the frontier model's turn")
+            self.status_label.text = f"{entry_id}: {FRONTIER_MODEL} is redoing the request..."
+        except Exception as e:
+            traceback.print_exc()
+            self.redoing = None
+            self.driving = False
+            self.set_model(*self.user_model, self.skills_text)
+            update(entry_id, {"outcome": "frontier_error", "error": str(e)})
+            self.status_label.text = (f"{entry_id}: the retry failed ({e}); your scene from before the retry "
+                                      f"is in {local_result}")
+
+    # the frontier model's turn ended: saves its chat and, if it finished, its scene text and a job for
+    # the background worker (judge, skill, verification); then back to the user's model and library.
+    # A stopped or failed redo gets no job: the frontier model wasn't shown to be wrong
+    def on_redo_finished(self):
+        redo, self.redoing = self.redoing, None
+        entry_id = redo["entry_id"]
+        try:
+            frontier_dir = redo["dir"] / "frontier"
+            frontier_dir.mkdir(exist_ok=True)
+            chat_path = self.logic.chatLogPath
+            chat = Path(chat_path).read_text(encoding="utf-8")[redo["chat_offset"]:] if chat_path else ""
+            (frontier_dir / "chat.md").write_text(chat, encoding="utf-8")
+
+            if self.logic._cancelRequested or redo["errors"]:
+                outcome = "cancelled" if self.logic._cancelRequested else "frontier_error"
+                update(entry_id, {"outcome": outcome, "frontier_errors": redo["errors"]})
+                self.status_label.text = f"{entry_id}: the retry was {'stopped' if outcome == 'cancelled' else 'cut short by an error'}"
+                return
+
+            (frontier_dir / "scene.txt").write_text(scene_text(None, redo["request"]), encoding="utf-8")
+            job = {"id": entry_id,
+                   "model": redo["model"],
+                   "request": redo["request"],
+                   "snapshot": str(Path(redo["snapshot"]).relative_to(ROOT)),
+                   "local_chat": str((redo["folder"] / "chat.md").relative_to(ROOT)),
+                   "frontier_chat": str((frontier_dir / "chat.md").relative_to(ROOT)),
+                   "frontier_scene": str((frontier_dir / "scene.txt").relative_to(ROOT))}
+            (redo["dir"] / "job.json").write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
+            update(entry_id, {"frontier_run": str(frontier_dir.relative_to(ROOT))})
+            self.status_label.text = f"{entry_id}: {FRONTIER_MODEL} is done; queued for skill writing"
+        finally:
+            self.set_model(*self.user_model, self.skills_text)
+            self.driving = False
+        print(f"watcher: {self.status_label.text}")
+
 
 # starts the watcher once; a second call while it runs only says so
 def start():
@@ -312,3 +448,14 @@ def stop():
     WATCHER.stop()
     WATCHER = None
     print("watcher stopped")
+
+
+# finds the frontier model's backend and model id by its label, the same way the benchmark worker
+# matches the dropdown text; None if no backend lists it
+def frontier_model():
+    from SliceyLib import Settings
+    for backend, _ in Settings.BACKENDS:
+        for m in Settings.getBackendModels(backend):
+            if m["label"] == FRONTIER_MODEL:
+                return backend, m["id"]
+    return None
