@@ -6,15 +6,19 @@ import slicer
 import sys
 import traceback
 from pathlib import Path
+import time
+from datetime import datetime
 
 STEP4_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(STEP4_DIR.parent))   # pipeline/: build, library, retrieve
 sys.path.insert(0, str(STEP4_DIR))          # step4-autoskill/: detector, escalate, ...
-from build import RESULTS_DIR
+from build import RESULTS_DIR, ROOT
 from escalate import FRONTIER_MODEL
 from retrieve import skills_prompt
 from library import SKILLS_PATH, load_library
-from detector import load_profiles
+from detector import load_profiles, should_escalate
+from signals import chat_signals
+from ledger import load_ledger, append
 
 LIVE_DIR = RESULTS_DIR / "part4" / "live"
 # the user's own custom instructions while the watcher runs, so a Slicer crash can't lose them
@@ -35,6 +39,8 @@ class Watcher:
         self.own_model = None
         self.profiles = None
         self.driving = False
+        self.current = None    # the request whose turn is running, see on_turn_started
+        self.previous = None   # the last finished request, whose snapshot "Wrong result" may still need
 
     # puts the skills after the user's custom instructions, loads the model profiles and hooks
     # Slicey's events last, so a failure before that leaves Slicey's handler alone
@@ -67,8 +73,12 @@ class Watcher:
             return
         # an exception here would surface inside Slicey's own turn handling
         try:
-            if event in ("turn_started", "turn_finished"):
-                print(f"watcher: {event}")   # on_turn_started / on_turn_finished come next
+            if event == "turn_started":
+                self.on_turn_started()
+            elif event == "turn_finished":
+                self.on_turn_finished()
+            elif event == "error" and self.current is not None:
+                self.current["errors"].append(str(payload))
         except Exception:
             traceback.print_exc()
 
@@ -89,6 +99,96 @@ class Watcher:
             Settings.setCustomSystemPromptText(self.own_text)
             OWN_TEXT_FILE.unlink(missing_ok=True)
         # part 2: stop the poll timer and remove the UI
+
+    # a new request from the user: runs inside sendUserMessage, after the message is in the chat and
+    # before any tool runs, so the snapshot is the scene before the request
+    def on_turn_started(self):
+        # only the latest finished request can still be marked wrong; escalated ones keep theirs
+        if self.previous and self.previous["snapshot"] and self.previous.get("decision") != "escalate":
+            Path(self.previous["snapshot"]).unlink(missing_ok=True)
+
+        stamp = datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
+        folder = LIVE_DIR / "requests" / stamp
+        n = 1
+        while folder.exists():   # two requests in the same second
+            n += 1
+            folder = LIVE_DIR / "requests" / f"{stamp}_{n}"
+        folder.mkdir(parents=True)
+        chat_path = self.logic.chatLogPath
+        self.current = {
+            "request": self.logic.messages[-1]["content"],
+            "model": self.widget.ui.modelComboBox.currentText,
+            "folder": folder,
+            "snapshot": self.save_snapshot(folder / "snapshot.mrb"),
+            # Slicey rewrites its whole log after each message, so the turn is what comes after this
+            "chat_offset": len(Path(chat_path).read_text(encoding="utf-8")) if chat_path else None,
+            "start": time.perf_counter(),
+            "start_tokens": self.logic.sessionOutputTokens,
+            "errors": [],
+        }
+
+    # saves the scene as .mrb without moving the user's scene: saving sets the scene's URL and root
+    # folder to the bundle, so the next File > Save would go there. Returns the path, None if it failed.
+    # shortcut: loaded nodes are left marked as modified, so Save offers to re-save them; harmless
+    def save_snapshot(self, path):
+        scene = slicer.mrmlScene
+        url, root = scene.GetURL(), scene.GetRootDirectory()
+        try:
+            saved = slicer.util.saveScene(str(path))
+        finally:
+            scene.SetURL(url)
+            scene.SetRootDirectory(root)
+        if not saved:
+            print(f"watcher: snapshot failed ({path}), this request can't be redone")
+            return None
+        return str(path)
+
+    # the local model's turn ended: this turn's part of the chat, its signals, the detector's decision
+    # and a ledger line (mode "live"). Requests the user stopped, or sent to the frontier model, are only logged
+    def on_turn_finished(self):
+        current = self.current
+        if current is None:   # the watcher was started in the middle of a turn
+            return
+        try:
+            chat_path = self.logic.chatLogPath
+            turn_chat = None
+            if chat_path and current["chat_offset"] is not None:
+                turn_chat = Path(chat_path).read_text(encoding="utf-8")[current["chat_offset"]:]
+                (current["folder"] / "chat.md").write_text(turn_chat, encoding="utf-8")
+
+            record = {"outcome": "slicey_error" if current["errors"] else "finished",
+                      "wall_s": round(time.perf_counter() - current["start"], 2),
+                      "session_usage": {"outputTokens": self.logic.sessionOutputTokens - current["start_tokens"]}}
+            signals = chat_signals(turn_chat, record) if turn_chat is not None else None
+
+            if self.logic._cancelRequested:
+                decision, reason = "skip", "cancelled by user"
+            elif current["model"] == FRONTIER_MODEL:
+                decision, reason = "skip", "the frontier model answered"
+            elif signals is None:
+                decision, reason = "skip", "no chat log"
+            else:
+                decision, reason = should_escalate(signals, current["model"], current["request"],
+                                                   load_ledger(), self.profiles)
+
+            entry = append({"mode": "live",
+                            "model": current["model"],
+                            "task_id": None,
+                            "request": current["request"],
+                            "decision": decision,
+                            "reason": reason,
+                            "passed": None,
+                            "run": str(current["folder"].relative_to(ROOT)),
+                            "errors": current["errors"],
+                            "signals": signals})
+            current["decision"] = decision
+            current["entry_id"] = entry["id"]
+            print(f"watcher: {entry['id']} {decision} ({reason})")
+            if decision == "escalate":
+                print("watcher: this looks wrong; retrying with the frontier model comes in part 3")
+        finally:
+            self.previous = current
+            self.current = None
 
 
 # starts the watcher once; a second call while it runs only says so
