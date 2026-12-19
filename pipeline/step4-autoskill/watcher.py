@@ -19,7 +19,7 @@ from retrieve import skills_prompt
 from library import SKILLS_PATH, load_library
 from detector import load_profiles, should_escalate
 from signals import chat_signals
-from ledger import load_ledger, append
+from ledger import load_ledger, append, update
 
 LIVE_DIR = RESULTS_DIR / "part4" / "live"
 # the user's own custom instructions while the watcher runs, so a Slicer crash can't lose them
@@ -109,6 +109,9 @@ class Watcher:
     # a new request from the user: runs inside sendUserMessage, after the message is in the chat and
     # before any tool runs, so the snapshot is the scene before the request
     def on_turn_started(self):
+        self.wrong_button.enabled = False
+        if self.pending:   # a new request while the ask row is open counts as Dismiss
+            self.on_dismiss()
         # only the latest finished request can still be marked wrong; escalated ones keep theirs
         if self.previous and self.previous["snapshot"] and self.previous.get("decision") != "escalate":
             Path(self.previous["snapshot"]).unlink(missing_ok=True)
@@ -150,7 +153,8 @@ class Watcher:
         return str(path)
 
     # the local model's turn ended: this turn's part of the chat, its signals, the detector's decision
-    # and a ledger line (mode "live"). Requests the user stopped, or sent to the frontier model, are only logged
+    # and a ledger line (mode "live"); an escalation shows the ask row. Requests the user stopped, or sent to
+    # the frontier model, are only logged
     def on_turn_finished(self):
         current = self.current
         if current is None:   # the watcher was started in the middle of a turn
@@ -166,6 +170,7 @@ class Watcher:
                       "wall_s": round(time.perf_counter() - current["start"], 2),
                       "session_usage": {"outputTokens": self.logic.sessionOutputTokens - current["start_tokens"]}}
             signals = chat_signals(turn_chat, record) if turn_chat is not None else None
+            current["signals"] = signals   # "Wrong result" decides again from these
 
             if self.logic._cancelRequested:
                 decision, reason = "skip", "cancelled by user"
@@ -189,12 +194,20 @@ class Watcher:
                             "signals": signals})
             current["decision"] = decision
             current["entry_id"] = entry["id"]
-            print(f"watcher: {entry['id']} {decision} ({reason})")
+            self.status_label.text = f"{entry['id']}: {decision} ({reason})"
+            print(f"watcher: {self.status_label.text}")
             if decision == "escalate":
-                print("watcher: this looks wrong; retrying with the frontier model comes in part 3")
+                if current["snapshot"]:
+                    self.ask(current, reason)
+                else:   # nothing to redo from; "infra" doesn't block similar requests later
+                    update(entry["id"], {"outcome": "infra"})
+                    self.status_label.text += ", no snapshot so it can't be retried"
         finally:
             self.previous = current
             self.current = None
+            # .get: decision is missing if the try failed early; the frontier model's own answer isn't flagged
+            self.wrong_button.enabled = (bool(current.get("snapshot")) and current.get("decision") != "escalate"
+                                         and current["model"] != FRONTIER_MODEL)
 
     # builds one frame holding the wrong result(from model) button,
     # the ask row(bar at the bottom asking whether to retry request with Opus, only seen if detector thinks there is an issue)
@@ -234,6 +247,48 @@ class Watcher:
         self.widget.layout.removeWidget(self.frame)
         self.frame.deleteLater()
         self.frame = None
+
+    # shows the retry/dismiss row for one escalated request
+    def ask(self, request, reason):
+        self.pending = request
+        self.ask_label.text = f"This looks like it failed ({reason}). Retry with a Frontier Model?"
+        self.ask_row.show()
+
+    # the user said yes: hands the request to the frontier model's redo.
+    # pending is cleared first, so the next request's auto-dismiss can't mark this one dismissed
+    def on_retry(self):
+        self.ask_row.hide()
+        request, self.pending = self.pending, None
+        self.status_label.text = f"{request['entry_id']}: retrying with the frontier model comes in part 3"
+        print(f"watcher: {self.status_label.text}")
+
+    # the user said no, or moved on to a new request (no fix needed); nothing will redo it, so its snapshot goes
+    def on_dismiss(self):
+        self.ask_row.hide()
+        update(self.pending["entry_id"], {"outcome": "dismissed"})
+        if self.pending["snapshot"]:
+            Path(self.pending["snapshot"]).unlink(missing_ok=True)
+        self.status_label.text = f"{self.pending['entry_id']}: dismissed"
+        self.pending = None
+
+    # the user marked the last finished request wrong: the detector decides again without its failed()
+    # check (budget, profile and similar requests still apply). The click counts as yes, so no ask row
+    def on_wrong_result(self):
+        prev = self.previous
+        self.wrong_button.enabled = False   # one flag per request
+        if prev.get("signals") is None:
+            self.status_label.text = "no chat log for the last request, can't check it"
+            return
+        decision, reason = should_escalate(prev["signals"], prev["model"], prev["request"],
+                                           load_ledger(), self.profiles, flagged=True)
+        update(prev["entry_id"], {"decision": decision, "reason": reason,
+                                  "user_flagged": True, "detector_decision": prev["decision"]})
+        prev["decision"] = decision   # an escalated request keeps its snapshot (see on_turn_started)
+        if decision == "escalate":
+            self.pending = prev
+            self.on_retry()
+        else:
+            self.status_label.text = f"{prev['entry_id']}: not retried ({reason})"
 
 
 # starts the watcher once; a second call while it runs only says so
