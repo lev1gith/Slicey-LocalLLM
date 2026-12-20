@@ -501,7 +501,17 @@ class Watcher:
         if find_claude() is None:
             self.status_label.text = "Claude Code wasn't found, so skills can't be written; install it and restart the watcher"
             return False
-        config = {"launcher": slicer.app.launcherExecutableFilePath,
+        # the launcher starts the background Slicer; Slicer's own answer is empty in some builds (5.13 on macOS),
+        # so it's derived from Slicer's folder then: Contents/MacOS/Slicer on macOS, next to it elsewhere
+        launcher = slicer.app.launcherExecutableFilePath
+        if not launcher:
+            home = Path(slicer.app.slicerHome)
+            launcher = str(home / "MacOS" / "Slicer" if sys.platform == "darwin"
+                           else home / ("Slicer.exe" if os.name == "nt" else "Slicer"))
+        if not Path(launcher).is_file():
+            self.status_label.text = f"the Slicer launcher wasn't found ({launcher}), so the background runs can't start"
+            return False
+        config = {"launcher": launcher,
                   "slicey_dir": os.path.dirname(slicer.modules.slicey.path),
                   "server_url": Settings.getLlmServerUrl(),
                   "models": Settings.getBackendModels("server"),
