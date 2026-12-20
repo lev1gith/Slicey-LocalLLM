@@ -28,7 +28,9 @@ from scene_text import scene_text
 from llm import find_claude
 
 LIVE_DIR = RESULTS_DIR / "part4" / "live"
-# the user's own custom instructions while the watcher runs, so a Slicer crash can't lose them
+# the user's own custom instructions while the watcher runs, so a Slicer crash can't lose them.
+# shortcut: one watcher at a time; a second one (another Slicer) would take this file for a crash
+# leftover and delete it when it stops. Upgrade: store the owner's process id and refuse a second start
 OWN_TEXT_FILE = LIVE_DIR / "own_instructions.txt"
 # run folders with the library, for each model's pass rate (run_tasks.py's default)
 PROFILE_FOLDERS = [RESULTS_DIR / "part3" / "final_skills" / "test_runs"]
@@ -309,8 +311,11 @@ class Watcher:
 
     # takes the frame off Slicey's panel; Qt deletes the buttons with it
     def remove_ui(self):
-        self.widget.layout.removeWidget(self.frame)
-        self.frame.deleteLater()
+        try:
+            self.widget.layout.removeWidget(self.frame)
+            self.frame.deleteLater()
+        except ValueError:
+            pass   # Slicer is quitting: Qt already deleted the panel, and the frame with it
         self.frame = None
 
     # shows the retry/dismiss row for one escalated request
@@ -572,6 +577,7 @@ def start():
     watcher = Watcher()
     watcher.start()
     WATCHER = watcher
+    slicer.app.aboutToQuit.connect(stop)   # closing Slicer cleans up like live.py stop
     print("watcher started")
 
 
@@ -583,6 +589,10 @@ def stop():
         return
     WATCHER.stop()
     WATCHER = None
+    try:
+        slicer.app.aboutToQuit.disconnect(stop)
+    except Exception:
+        pass  # wasn't connected
     print("watcher stopped")
 
 
