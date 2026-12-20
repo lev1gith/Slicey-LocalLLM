@@ -1,0 +1,9 @@
+{
+  "id": "esc-0018",
+  "model": "qwen3-5-4b",
+  "request": "Load /Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/checks/test_files/MRHead.nrrd as MRHead and show a color legend for it, only in the Red slice view.",
+  "snapshot": "results/part4/live/requests/2026-12-20T01-55-09/snapshot.mrb",
+  "local_chat": "results/part4/live/requests/2026-12-20T01-55-09/chat.md",
+  "frontier_chat": "results/part4/live/esc-0018/frontier/chat.md",
+  "frontier_scene": "results/part4/live/esc-0018/frontier/scene.txt"
+}
