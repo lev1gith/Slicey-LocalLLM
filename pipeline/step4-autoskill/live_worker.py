@@ -21,7 +21,7 @@ STEP4_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(STEP4_DIR.parent))   # pipeline/: build, library, retrieve
 sys.path.insert(0, str(STEP4_DIR))          # step4-autoskill/: escalate, ledger
 from build import RESULTS_DIR
-from escalate import escalate_live
+from escalate import escalate_live, REPEATS
 from ledger import update
 
 # stdout carries the messages only: everything else printed (escalate, call_claude) goes to stderr,
@@ -121,10 +121,29 @@ def read_commands(jobs, gate, background):
 def run_job(job_file, gate, background):
     esc_id = job_file.parent.name
 
+    # short steps for the user's status line; every raw line (the runner's paths, the prompt, warm-up time)
+    # only goes to the log. The runner prints "live: <prompt>" when a try starts (escalate_live's task id is
+    # "live") and "-> <outcome>: ..." when it ends; the tries are counted per batch of local runs
+    batch = {"name": None, "try": 0}
+
     def progress(line):
         line = line.strip()
-        if line:
-            send(progress=line if line.startswith(esc_id) else f"{esc_id}: {line}")
+        if not line:
+            return
+        print(line)   # stdout is stderr here: the log
+        if line.startswith(f"{esc_id}: "):   # escalate's own steps
+            step = line[len(esc_id) + 2:]
+            if step.startswith("testing the local model"):
+                batch["name"], batch["try"] = step.split(" (")[0], 0
+                send(progress=f"{esc_id}: {batch['name']}: starting (the model may need a minute to warm up)")
+            else:
+                send(progress=line)
+        elif batch["name"] and line.startswith("live: "):
+            batch["try"] += 1
+            send(progress=f"{esc_id}: {batch['name']}, try {batch['try']} of {REPEATS} running")
+        elif batch["name"] and line.startswith("-> "):
+            send(progress=f"{esc_id}: {batch['name']}, try {batch['try']} of {REPEATS} done "
+                          f"({line[3:].split(':')[0]})")
 
     def before_run():
         if not gate.is_set():

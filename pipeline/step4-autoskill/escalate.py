@@ -203,16 +203,16 @@ def revision_feedback(skill, after, failed_chat, reasons):
 def skill_loop(request, local_chat, frontier_chat, esc_id, esc_dir, run, finish, progress=print):
     revision, tries = "", []
     for attempt in range(1, MAX_TRIES + 1):
-        progress(f"{esc_id}: writing the skill (try {attempt})")
+        progress(f"{esc_id}: writing a skill (try {attempt})")
         skill = write_skill(request, local_chat, frontier_chat, esc_id, esc_dir, revision, attempt=attempt)
         if skill is None:
             return finish(outcome="skill_rejected", tries=tries)
         library = candidate_library(skill, esc_dir, attempt=attempt)
-        progress(f"{esc_id}: after runs with {skill['name']} (try {attempt})")
+        progress(f"{esc_id}: testing the local model with the skill {skill['name']} ({REPEATS} tries)")
         after = run(library, esc_dir / f"after{attempt}")
         after_records = judge_run(after, request)
         after_passes = passes(after_records)
-        progress(f"{esc_id}: after runs passed {after_passes[0]} of {after_passes[1]}")
+        progress(f"{esc_id}: the local model passed {after_passes[0]} of {after_passes[1]} tries with the skill")
         tries.append({"skill": skill["name"], "action": skill["action"], "after": after_passes})
         if undecided(after_passes):   # too many attempts lost: not the model's fault
             return finish(outcome="infra", tries=tries)
@@ -300,18 +300,18 @@ def escalate_live(job_file, slicer_url, progress=print, ledger_file=LEDGER_FILE,
         return run_task(model, ["--file", str(task_file)], REPEATS, skills, dest, slicer_url, progress)
 
     try:
-        progress(f"{esc_id}: judging the frontier model's result")
+        progress(f"{esc_id}: checking the frontier model's result")
         verdict = judge(request, (ROOT / job["frontier_scene"]).read_text(encoding="utf-8"))
         if verdict["passed"] is None:   # e.g. the judge call failed
             return finish(outcome="infra", frontier_judge=verdict)
         if not verdict["passed"]:
             return finish(outcome="frontier_failed", frontier_judge=verdict)
 
-        progress(f"{esc_id}: before runs")
+        progress(f"{esc_id}: testing the local model without a new skill ({REPEATS} tries)")
         before = run(SKILLS_PATH, esc_dir / "before")
         before_records = judge_run(before, request)
         before_passes = passes(before_records)
-        progress(f"{esc_id}: before runs passed {before_passes[0]} of {before_passes[1]}")
+        progress(f"{esc_id}: the local model passed {before_passes[0]} of {before_passes[1]} tries without a new skill")
         if undecided(before_passes):
             return finish(outcome="infra", before=before_passes)
         if before_passes[0] >= PASS_NEEDED:

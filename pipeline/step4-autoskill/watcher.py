@@ -41,6 +41,17 @@ REDO_PREFIX = ("The previous answer was wrong. The scene has been restored to ho
 LIVE_WORKER = STEP4_DIR / "live_worker.py"
 # the background runs start only after the user has been idle this long, so they rarely share LM Studio
 IDLE_S = 120
+# what each escalation outcome means, in the status line
+OUTCOME_TEXT = {
+    "accepted": "new skill {skill} added to the library",
+    "not_needed": "no skill needed: the local model managed it on its own",
+    "not_verified": "the new skill didn't help the local model enough, so it wasn't added",
+    "frontier_failed": "no skill written: the frontier model's result didn't pass the check",
+    "skill_rejected": "no usable skill could be written",
+    "no_chat": "no skill written: a chat log was missing",
+    "infra": "stopped by a technical problem, see live_worker.log",
+    "error": "stopped by an error, see live_worker.log",
+}
 
 WATCHER = None   # the running watcher, None when stopped
 
@@ -306,6 +317,9 @@ class Watcher:
         layout.addWidget(self.ask_row)
 
         self.status_label = qt.QLabel()
+        self.status_label.wordWrap = True
+        # a long status (a path without spaces) would otherwise widen the whole Slicey panel over the views
+        self.status_label.setSizePolicy(qt.QSizePolicy.Ignored, qt.QSizePolicy.Preferred)
         layout.addWidget(self.status_label)
         self.widget.layout.addWidget(self.frame)
 
@@ -471,7 +485,8 @@ class Watcher:
                    "frontier_scene": str((frontier_dir / "scene.txt").relative_to(ROOT))}
             (redo["dir"] / "job.json").write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
             update(entry_id, {"frontier_run": str(frontier_dir.relative_to(ROOT))})
-            self.status_label.text = f"{entry_id}: {FRONTIER_MODEL} is done; queued for skill writing"
+            self.status_label.text = (f"{entry_id}: {FRONTIER_MODEL} is done. The skill check starts once you "
+                                      f"haven't sent a Slicey prompt for {IDLE_S // 60} minutes")
             self.queue_job(redo["dir"] / "job.json")
         finally:
             self.set_model(*self.user_model, self.skills_text)
@@ -551,8 +566,8 @@ class Watcher:
             if "progress" in message:
                 self.status_label.text = message["progress"]
             elif "done" in message:
-                skill = f" ({message['skill']})" if message.get("skill") else ""
-                self.status_label.text = f"{message['done']}: {message['outcome']}{skill}"
+                text = OUTCOME_TEXT.get(message["outcome"], message["outcome"]).format(skill=message.get("skill"))
+                self.status_label.text = f"{message['done']}: {text}"
                 if message["outcome"] == "accepted":
                     self.skills_text = self.library_text()
                     if not self.apply_instructions():
