@@ -1,10 +1,13 @@
 # Step 4, live mode: watches a user's requests in Slicey inside a running Slicer and runs the same
 # loop as benchmark mode (detector, ledger, Opus redo, skill writing, verification) around them.
+# The Opus redo runs here; the skill writing and verification run in a job process (live_worker.py) with a
+# hidden background Slicer, so this Slicer stays free.
 # Started and stopped by hand from Slicer's Python console (import watcher; watcher.start() / watcher.stop()),
 # never at Slicer startup, so it doesn't react to benchmark runs.
 import slicer
 import qt
 import json
+import os
 import sys
 import traceback
 from pathlib import Path
@@ -22,6 +25,7 @@ from detector import load_profiles, should_escalate
 from signals import chat_signals
 from ledger import load_ledger, append, update
 from scene_text import scene_text
+from llm import find_claude
 
 LIVE_DIR = RESULTS_DIR / "part4" / "live"
 # the user's own custom instructions while the watcher runs, so a Slicer crash can't lose them
@@ -32,6 +36,9 @@ PROFILE_FOLDERS = [RESULTS_DIR / "part3" / "final_skills" / "test_runs"]
 # told the scene went back, or it may count on nodes from that attempt
 REDO_PREFIX = ("The previous answer was wrong. The scene has been restored to how it was before this "
                "request. Do it again: ")
+LIVE_WORKER = STEP4_DIR / "live_worker.py"
+# the background runs start only after the user has been idle this long, so they rarely share LM Studio
+IDLE_S = 120
 
 WATCHER = None   # the running watcher, None when stopped
 
@@ -50,9 +57,12 @@ class Watcher:
         self.previous = None   # the last finished request, whose snapshot "Wrong result" may still need
         self.pending = None    # the escalated request waiting for Retry/Dismiss
         self.frame = None      # the watcher's part of the Slicey panel, None when not shown
-        self.skills_text = None   # the user's instructions + the library, put back after a redo
+        self.skills_text = None   # the user's instructions + the library, what Slicey should use
+        self.applied_text = None  # the instructions Slicey has now; differs from skills_text until it's safe to set
         self.redoing = None       # the request the frontier model is redoing, see redo()
         self.user_model = None    # (backend, model id) to switch back to after a redo
+        self.worker = None        # the job process (QProcess), started with the first job
+        self.idle_timer = None    # opens the job process's gate once the user has been idle IDLE_S
 
     # puts the skills after the user's custom instructions, loads the model profiles and hooks
     # Slicey's events last, so a failure before that leaves Slicey's handler alone
@@ -66,17 +76,43 @@ class Watcher:
         if OWN_TEXT_FILE.exists():
             Settings.setCustomSystemPromptText(OWN_TEXT_FILE.read_text(encoding="utf-8"))
         self.own_text = Settings.getCustomSystemPromptText()
+        self.applied_text = self.own_text
         LIVE_DIR.mkdir(parents=True, exist_ok=True)
         OWN_TEXT_FILE.write_text(self.own_text, encoding="utf-8")
 
-        skills, _ = skills_prompt(load_library(SKILLS_PATH), "full", "", None, str(SKILLS_PATH))
-        self.skills_text = f"{self.own_text}\n\n{skills}" if self.own_text else skills
-        Settings.setCustomSystemPromptText(self.skills_text)
+        self.skills_text = self.library_text()
         self.profiles = load_profiles(PROFILE_FOLDERS)
 
         self.prev_handler = self.logic.onEvent
         self.logic.onEvent = self.on_event
         self.add_ui()
+        if not self.apply_instructions():
+            self.status_label.text = "the skills library is used from your next new chat"
+
+        self.idle_timer = qt.QTimer()
+        self.idle_timer.setSingleShot(True)
+        self.idle_timer.setInterval(IDLE_S * 1000)
+        self.idle_timer.timeout.connect(lambda: self.send_worker({"cmd": "go"}))
+        self.resume_jobs()
+
+    # the user's own instructions with the current skills library after them
+    def library_text(self):
+        skills, _ = skills_prompt(load_library(SKILLS_PATH), "full", "", None, str(SKILLS_PATH))
+        return f"{self.own_text}\n\n{skills}" if self.own_text else skills
+
+    # gives Slicey skills_text when that is safe, True if it's in place. In an open chat, Slicey pastes the
+    # whole changed context (the library, ~50k characters) in front of the next message; without an agent
+    # session (a new chat, or the claude-api backend, which rebuilds its prompt every turn) it reads it
+    # into the system prompt instead. Called again at every request, so it lands at the next new chat
+    def apply_instructions(self):
+        from SliceyLib import Settings
+        if self.applied_text == self.skills_text:
+            return True
+        if self.logic._agentSession is not None:
+            return False
+        Settings.setCustomSystemPromptText(self.skills_text)
+        self.applied_text = self.skills_text
+        return True
 
     # Slicey's events, on Slicer's main thread: Slicey's own panel handler first, then the watcher's part.
     # Turns the watcher runs itself (Opus redo, verification) aren't user requests
@@ -103,6 +139,9 @@ class Watcher:
     # undoes start(); safe after a half-finished start(), so each part is checked before it's undone
     def stop(self):
         from SliceyLib import Settings
+        if self.idle_timer is not None:
+            self.idle_timer.stop()
+        self.stop_worker()
         if self.driving and self.logic._busy:
             self.logic.cancel()
         # stopped during a redo (or cancel() didn't finish the turn yet): back to the user's model and library
@@ -129,6 +168,11 @@ class Watcher:
     # a new request from the user: runs inside sendUserMessage, after the message is in the chat and
     # before any tool runs, so the snapshot is the scene before the request
     def on_turn_started(self):
+        # the user is busy: background runs wait (one already started finishes first)
+        self.idle_timer.stop()
+        self.send_worker({"cmd": "pause"})
+        # runs before Slicey opens the chat's agent session, so a new chat gets the current library
+        self.apply_instructions()
         self.wrong_button.enabled = False
         if self.pending:   # a new request while the ask row is open counts as Dismiss
             self.on_dismiss()
@@ -228,6 +272,7 @@ class Watcher:
             # .get: decision is missing if the try failed early; the frontier model's own answer isn't flagged
             self.wrong_button.enabled = (bool(current.get("snapshot")) and current.get("decision") != "escalate"
                                          and current["model"] != FRONTIER_MODEL)
+            self.idle_timer.start()
 
     # builds one frame holding the wrong result(from model) button,
     # the ask row(bar at the bottom asking whether to retry request with Opus, only seen if detector thinks there is an issue)
@@ -316,6 +361,7 @@ class Watcher:
     def set_model(self, backend, model_id, instructions):
         from SliceyLib import Settings
         Settings.setCustomSystemPromptText(instructions)
+        self.applied_text = instructions
         Settings.setBackend(backend)
         Settings.setBackendModel(backend, model_id)
 
@@ -421,10 +467,100 @@ class Watcher:
             (redo["dir"] / "job.json").write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
             update(entry_id, {"frontier_run": str(frontier_dir.relative_to(ROOT))})
             self.status_label.text = f"{entry_id}: {FRONTIER_MODEL} is done; queued for skill writing"
+            self.queue_job(redo["dir"] / "job.json")
         finally:
             self.set_model(*self.user_model, self.skills_text)
             self.driving = False
+            self.idle_timer.start()
         print(f"watcher: {self.status_label.text}")
+
+    # queues the jobs the job process didn't finish (no outcome in the ledger yet): interrupted by closing
+    # Slicer or stopping the watcher, or waiting since then. They start over; the frontier model isn't called again
+    def resume_jobs(self):
+        entries = {entry.get("id"): entry for entry in load_ledger()}
+        for job_file in sorted(LIVE_DIR.glob("esc-*/job.json")):
+            entry = entries.get(job_file.parent.name)
+            if entry is not None and "outcome" not in entry:
+                self.queue_job(job_file)
+
+    # hands one job to the job process, starting it first if needed
+    def queue_job(self, job_file):
+        if self.worker is None and not self.start_worker():
+            return
+        self.send_worker({"cmd": "job", "path": str(job_file)})
+
+    # starts the job process with Slicer's own Python (it has requests and the Claude Agent SDK) and the
+    # values it needs from this Slicer. False if it can't: the job then stays queued until the next start()
+    def start_worker(self):
+        from SliceyLib import Settings
+        if find_claude() is None:
+            self.status_label.text = "Claude Code wasn't found, so skills can't be written; install it and restart the watcher"
+            return False
+        config = {"launcher": slicer.app.launcherExecutableFilePath,
+                  "slicey_dir": os.path.dirname(slicer.modules.slicey.path),
+                  "server_url": Settings.getLlmServerUrl(),
+                  "models": Settings.getBackendModels("server"),
+                  "effort": Settings.getEffort()}
+        env = qt.QProcessEnvironment.systemEnvironment()
+        env.insert("LIVE_CONFIG", json.dumps(config))
+        worker = qt.QProcess()
+        worker.setProcessEnvironment(env)
+        worker.setWorkingDirectory(str(ROOT))
+        worker.setStandardErrorFile(str(LIVE_DIR / "live_worker.log"), qt.QIODevice.Append)   # its log
+        worker.readyReadStandardOutput.connect(self.on_worker_output)
+        worker.finished.connect(lambda *args: self.on_worker_finished(worker))
+        python = Path(slicer.app.slicerHome) / "bin" / ("PythonSlicer.exe" if os.name == "nt" else "PythonSlicer")
+        worker.start(str(python), [str(LIVE_WORKER)])
+        if not worker.waitForStarted(10000):
+            self.status_label.text = f"the job process didn't start ({worker.errorString()})"
+            return False
+        self.worker = worker
+        if self.current is None and not self.driving:   # nobody is in a turn: count the idle time from now
+            self.idle_timer.start()
+        return True
+
+    # one command to the job process as a JSON line; nothing if it isn't running
+    def send_worker(self, command):
+        if self.worker is not None:
+            self.worker.write(qt.QByteArray((json.dumps(command) + "\n").encode("utf-8")))
+
+    # the job process's messages: progress and results go to the status line; an accepted skill changes
+    # the library, which reaches Slicey at the user's next new chat (see apply_instructions)
+    def on_worker_output(self):
+        while self.worker is not None and self.worker.canReadLine():
+            line = self.worker.readLine().data().decode("utf-8").strip()
+            try:
+                message = json.loads(line)
+            except ValueError:
+                continue   # its stdout only carries JSON; anything else isn't a message
+            if "progress" in message:
+                self.status_label.text = message["progress"]
+            elif "done" in message:
+                skill = f" ({message['skill']})" if message.get("skill") else ""
+                self.status_label.text = f"{message['done']}: {message['outcome']}{skill}"
+                if message["outcome"] == "accepted":
+                    self.skills_text = self.library_text()
+                    if not self.apply_instructions():
+                        self.status_label.text += "; the new skill is used from your next new chat"
+            elif "error" in message:
+                self.status_label.text = f"error: {message['error']}"
+            print(f"watcher: {self.status_label.text}")
+
+    # the job process ended without stop(): its jobs keep no outcome, so they're queued again with the next
+    # job or the next start()
+    def on_worker_finished(self, worker):
+        if worker is self.worker:
+            self.worker = None
+            self.status_label.text = f"the job process stopped; its log is {LIVE_DIR / 'live_worker.log'}"
+
+    # asks the job process to stop: it quits at once, and the background Slicer follows within 2 s
+    def stop_worker(self):
+        worker, self.worker = self.worker, None
+        if worker is None:
+            return
+        worker.write(qt.QByteArray(b'{"cmd": "stop"}\n'))
+        worker.closeWriteChannel()
+        worker.waitForFinished(3000)
 
 
 # starts the watcher once; a second call while it runs only says so
