@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 from pathlib import Path
 import requests
 
@@ -137,6 +138,7 @@ def run_job(job_file, gate, background):
         entry = escalate_live(job_file, url, progress, before_run=before_run)
         send(done=esc_id, outcome=entry.get("outcome"), skill=entry.get("skill"))
     except Exception as error:
+        traceback.print_exc()   # to stderr, the watcher's live_worker.log
         send(error=f"{esc_id}: {error!r}")
         try:
             update(esc_id, {"outcome": outcome, "error": repr(error)})
