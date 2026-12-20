@@ -128,7 +128,7 @@ def run_job(job_file, gate, background):
 
     def before_run():
         if not gate.is_set():
-            send(progress=f"{esc_id}: waiting until you've been idle for a while")
+            send(progress=f"{esc_id}: waiting until you've been idle for 2 minutes (no new prompt sent)")
             gate.wait()
 
     outcome = "infra"
