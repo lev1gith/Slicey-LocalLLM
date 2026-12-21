@@ -475,7 +475,11 @@ class Watcher:
                 self.status_label.text = f"{entry_id}: the retry was {'stopped' if outcome == 'cancelled' else 'cut short by an error'}"
                 return
 
-            (frontier_dir / "scene.txt").write_text(scene_text(None, redo["request"]), encoding="utf-8")
+            # the judge sees the files in Slicey's first writable shared folder (the bench's outputs/ here).
+            # shortcut: files saved anywhere else aren't listed; pass the folders the request names if users do that
+            from SliceyLib import Settings
+            outputs = next((f["path"] for f in Settings.getSharedFolders() if f.get("writable")), None)
+            (frontier_dir / "scene.txt").write_text(scene_text(outputs, redo["request"]), encoding="utf-8")
             job = {"id": entry_id,
                    "model": redo["model"],
                    "request": redo["request"],
