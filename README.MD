@@ -269,7 +269,7 @@ The user is waiting, so the order of the loop changes:
 3. The watcher keeps the current scene, restores the snapshot and sends the request to Opus again in the same chat, without the library and with a note that the scene was reset. This is what the user gets. Then Slicey switches back to the user's model and library.
 4. Everything else runs in the background, so the user can keep working. A job process (`live_worker.py`) starts a hidden second Slicer (`background_slicer.py`, with its own temporary settings) and runs the benchmark-mode steps there. The judge checks Opus's result first, then come the 3 before runs from the snapshot, the skill, the after runs and one revision. The local runs wait until the user hasn't sent a Slicey prompt for 2 minutes, so they rarely share LM Studio with the user's requests. An accepted skill reaches the user at their next new chat.
 
-Limits: the background runs and the judge only see the request, not the earlier chat, so a request that builds on earlier messages fails there whatever the skill says. Only one watcher can run at a time.
+A request in the middle of a chat gets the earlier chat in front (Slicey's own format, without tool results, last 8,000 characters) for the background runs, the judge and the skill writer; skills are still picked by the request alone. Limits: only one watcher can run at a time.
 
 Count the frontier calls per request. That's the cost metric: as the library grows, it should fall toward zero.
 
