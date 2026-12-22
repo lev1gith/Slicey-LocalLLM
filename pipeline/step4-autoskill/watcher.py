@@ -56,6 +56,16 @@ OUTCOME_TEXT = {
 # how the skills reach the model (see retrieve.skills_prompt); "off" gives none. Chosen in the panel and
 # remembered in Slicer's settings under these keys
 SKILLS_MODES = ["off", "full", "index", "hybrid", "bm25"]
+# shown when the cursor is over a mode; "matched" skills are picked by word matching (BM25) with the message
+MODE_HELP = {
+    "off": "Off: no skills, only your own instructions.",
+    "full": "Full: every skill in the prompt, the default skills first. Simplest, but the longest prompt.",
+    "index": "Index: the default skills + a list of all other skills; the model opens the ones it needs.",
+    "hybrid": "Hybrid: the default skills + the skills that best match your message (up to the budget) + a list "
+              "of the rest the model can open. Later messages add new matches.",
+    "bm25": "BM25: the default skills + the skills that best match your message, up to the budget. "
+            "Later messages add new matches.",
+}
 MODE_KEY, BUDGET_KEY = "SliceyLocalLLM/skillsMode", "SliceyLocalLLM/skillsBudget"
 DEFAULT_BUDGET = 12000   # characters, for bm25 and hybrid
 # bm25/hybrid in an open chat: a later message adds skills the chat doesn't have yet, if they score at least
@@ -94,6 +104,7 @@ class Watcher:
             self.mode = "full"
         self.budget = int(settings.value(BUDGET_KEY, DEFAULT_BUDGET))
         self.skills_chars = 0     # characters of the skills part of skills_text
+        self.library_size = 0     # skills in the library when it was last read, for the skills line
         self.redoing = None       # the request the frontier model is redoing, see redo()
         self.user_model = None    # (backend, model id) to switch back to after a redo
         self.worker = None        # the job process (QProcess), started with the first job
@@ -122,7 +133,7 @@ class Watcher:
         self.logic.onEvent = self.on_event
         self.add_ui()
         if not self.apply_instructions():
-            self.skills_label.text = f"skills: {self.mode}, used from your next new chat"
+            self.skills_label.text = f"Skills ({self.mode}): loads at your next new chat. {MODE_HELP[self.mode]}"
 
         self.idle_timer = qt.QTimer()
         self.idle_timer.setSingleShot(True)
@@ -139,7 +150,9 @@ class Watcher:
             budget = None
             if self.mode in ("bm25", "hybrid"):
                 budget = self.budget if request else 0
-            skills, given = skills_prompt(load_library(SKILLS_PATH), self.mode, request, budget, str(SKILLS_PATH))
+            library = load_library(SKILLS_PATH)
+            self.library_size = len(library)
+            skills, given = skills_prompt(library, self.mode, request, budget, str(SKILLS_PATH))
         text = "\n\n".join(part for part in (self.own_text, skills) if part)
         return text, given, len(skills)
 
@@ -177,6 +190,7 @@ class Watcher:
     def add_skills(self, request):
         from SliceyLib import Settings
         skills = load_library(SKILLS_PATH)
+        self.library_size = len(skills)
         scores = bm25_scores(skills, request)
         best = max(scores.values(), default=0)
         if best <= 0:
@@ -194,25 +208,39 @@ class Watcher:
         self.applied_text = text
         self.chat_skills += list(new)
         self.chat_chars += len(added)
-        self.show_skills(f"added {', '.join(new)} for this message")
+        self.show_skills(f"Added for this message: {', '.join(new)}")
 
-    # the skills line: mode, what the chat has, and a warning when the skills take much of the context
+    # the skills lines: what the chat has (default skills, matched skills, the list to open), the matched
+    # names, an optional note, and a warning when the skills take much of the context
     def show_skills(self, note=None):
         if self.mode == "off":
-            self.skills_label.text = "skills: off"
+            self.skills_label.text = "Skills (off): none, only your own instructions."
             return
+        matched = [name for name in self.chat_skills if name not in DEFAULT_SKILLS]
+        n_default = len(self.chat_skills) - len(matched)
+        if self.mode == "full":
+            what = f"all {len(self.chat_skills)} skills, the {n_default} default skills first"
+        else:
+            parts = [f"{n_default} default skills"]
+            if self.mode in ("bm25", "hybrid"):
+                parts.append(f"{len(matched)} matched skills")
+            if self.mode in ("index", "hybrid"):
+                parts.append(f"a list of the other {self.library_size - len(self.chat_skills)} to open")
+            what = " + ".join(parts)
         tokens = self.chat_chars / CHARS_PER_TOKEN
-        share = tokens / CONTEXT_TOKENS
-        text = (f"skills: {self.mode}, {len(self.chat_skills)} skills"
-                f"{' + index' if self.mode in ('index', 'hybrid') else ''}, ~{tokens / 1000:.1f}k tokens")
+        lines = [f"Skills ({self.mode}): {what} (~{tokens / 1000:.1f}k tokens)"]
+        if matched and self.mode != "full":
+            lines.append("Matched: " + ", ".join(matched))
         if note:
-            text += f"; {note}"
+            lines.append(note)
+        share = tokens / CONTEXT_TOKENS
         context = f"{CONTEXT_TOKENS // 1024}k"
         if share >= 1:
-            text += f". Warning: the skills alone are larger than the model's {context} context"
+            lines.append(f"Warning: the skills alone are larger than the model's {context} context.")
         elif share >= 0.5:
-            text += f". Warning: the skills take ~{share:.0%} of the model's {context} context, so a long chat may overflow it"
-        self.skills_label.text = text
+            lines.append(f"Warning: the skills take ~{share:.0%} of the model's {context} context, "
+                         "so a long chat may overflow it.")
+        self.skills_label.text = "\n".join(lines)
 
     # a new mode or budget from the panel: remembered, and used from the next new chat (now if none is open)
     def on_skills_setting(self, mode=None, budget=None):
@@ -220,13 +248,14 @@ class Watcher:
         if mode is not None:
             self.mode = mode
             settings.setValue(MODE_KEY, mode)
+            self.mode_combo.toolTip = MODE_HELP[mode]
         if budget is not None:
             self.budget = budget
             settings.setValue(BUDGET_KEY, budget)
         self.budget_spin.enabled = self.mode in ("bm25", "hybrid")
         self.skills_text, self.skills_given, self.skills_chars = self.library_text()
         if not self.apply_instructions():
-            self.skills_label.text = f"skills: {self.mode}, used from your next new chat"
+            self.skills_label.text = f"Skills ({self.mode}): loads at your next new chat. {MODE_HELP[self.mode]}"
 
     # Slicey's events, on Slicer's main thread: Slicey's own panel handler first, then the watcher's part.
     # Turns the watcher runs itself (Opus redo, verification) aren't user requests
@@ -415,7 +444,10 @@ class Watcher:
         row.addWidget(qt.QLabel("Skills:"))
         self.mode_combo = qt.QComboBox()
         self.mode_combo.addItems(SKILLS_MODES)
+        for i, mode in enumerate(SKILLS_MODES):   # the open list: each mode explains itself
+            self.mode_combo.setItemData(i, MODE_HELP[mode], qt.Qt.ToolTipRole)
         self.mode_combo.setCurrentIndex(SKILLS_MODES.index(self.mode))
+        self.mode_combo.toolTip = MODE_HELP[self.mode]
         self.mode_combo.currentTextChanged.connect(lambda mode: self.on_skills_setting(mode=mode))
         row.addWidget(self.mode_combo)
         row.addWidget(qt.QLabel("Budget:"))
