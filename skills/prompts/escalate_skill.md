@@ -13,6 +13,8 @@ A small model **had all the existing skills below** and failed this request:
 
 {REQUEST}
 
+If the request starts with an earlier part of the conversation, that part is only context: the request is the last message, and the skill is for it.
+
 You get the small model's attempt and a passing attempt by a stronger model that had no skills at all. Both are shortened: the code that was run, `-> ERROR: ...` or `-> OK: ...` for each call, and the model's own text marked `(model)`.
 
 The small model's attempt:

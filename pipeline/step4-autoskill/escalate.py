@@ -282,20 +282,26 @@ def escalate(entry, ledger_file=LEDGER_FILE):
 # (the job's snapshot) in the background Slicer at slicer_url. Then the same before runs and skill loop.
 # before_run() is called before each batch of local runs: the job process waits there while the user is
 # busy, so its runs and the user's requests don't share LM Studio (the Claude steps go on meanwhile).
-# shortcut: the background runs and the judge get only the request, not the earlier chat, so a request that
-# builds on it ("now the left one") fails there whatever the skill says; upgrade by putting the transcript first
+# A request in the middle of a chat ("now the left one") gets the earlier chat in front, in Slicey's own
+# format for a new session, for the local runs, the judge and the skill writer; skills are still picked
+# by the request alone (skills_query), as the watcher does
 def escalate_live(job_file, slicer_url, progress=print, ledger_file=LEDGER_FILE, before_run=None):
     job_file = Path(job_file)
     job = json.loads(job_file.read_text(encoding="utf-8"))
     esc_id, model, request = job["id"], job["model"], job["request"]
     esc_dir = job_file.parent
+    query = request
+    if job.get("earlier_chat"):
+        earlier = (ROOT / job["earlier_chat"]).read_text(encoding="utf-8")
+        request = (f"[Earlier part of this conversation (Slicey chat transcript):]\n{earlier}\n\n"
+                   f"[The conversation continues:]\n{request}")
 
     def finish(**fields):
         return update(esc_id, fields, ledger_file)
 
     # the task id "live" has no dash: the runner reads "a-b" as a range of task ids
     task_file = esc_dir / "task.json"
-    task_file.write_text(json.dumps([{"id": "live", "prompt": request,
+    task_file.write_text(json.dumps([{"id": "live", "prompt": request, "skills_query": query,
                                       "start_scene": str(ROOT / job["snapshot"])}], ensure_ascii=False),
                          encoding="utf-8")
 

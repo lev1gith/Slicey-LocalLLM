@@ -41,6 +41,9 @@ REDO_PREFIX = ("The previous answer was wrong. The scene has been restored to ho
 LIVE_WORKER = STEP4_DIR / "live_worker.py"
 # the background runs start only after the user has been idle this long, so they rarely share LM Studio
 IDLE_S = 120
+# how much of the earlier chat the background runs get (about 2,300 tokens); Slicey's own cap (200k) is far
+# over the local models' 32k context
+EARLIER_CHAT_CHARS = 8000
 # what each escalation outcome means, in the status line
 OUTCOME_TEXT = {
     "accepted": "new skill {skill} added to the library",
@@ -341,9 +344,13 @@ class Watcher:
             n += 1
             folder = LIVE_DIR / "requests" / f"{stamp}_{n}"
         folder.mkdir(parents=True)
+        earlier = earlier_chat(self.logic)
+        if earlier:
+            (folder / "earlier_chat.md").write_text(earlier, encoding="utf-8")
         chat_path = self.logic.chatLogPath
         self.current = {
             "request": request,
+            "earlier_chat": folder / "earlier_chat.md" if earlier else None,
             "model": self.widget.ui.modelComboBox.currentText,
             "skills_mode": self.mode,
             "skills_budget": self.budget if self.mode in ("bm25", "hybrid") else None,
@@ -662,6 +669,7 @@ class Watcher:
             job = {"id": entry_id,
                    "model": redo["model"],
                    "request": redo["request"],
+                   "earlier_chat": str(redo["earlier_chat"].relative_to(ROOT)) if redo.get("earlier_chat") else None,
                    "snapshot": str(Path(redo["snapshot"]).relative_to(ROOT)),
                    "local_chat": str((redo["folder"] / "chat.md").relative_to(ROOT)),
                    "frontier_chat": str((frontier_dir / "chat.md").relative_to(ROOT)),
@@ -815,3 +823,16 @@ def frontier_model():
             if m["label"] == FRONTIER_MODEL:
                 return backend, m["id"]
     return None
+
+
+# the chat before the latest message as Slicey renders it for a new session, without tool results
+# (scene dumps, long outputs) and only its last EARLIER_CHAT_CHARS, so it fits a small model's context
+# next to the skills; "" for a chat's first message
+def earlier_chat(logic):
+    from Slicey import _renderMarkdownTranscript
+    # a user message with list content holds only tool results
+    messages = [m for m in logic.messages[:-1] if not (m["role"] == "user" and isinstance(m["content"], list))]
+    text = (logic.preamble + _renderMarkdownTranscript(messages)).strip()
+    if len(text) > EARLIER_CHAT_CHARS:
+        text = "[... the start of the conversation is left out ...]\n" + text[-EARLIER_CHAT_CHARS:]
+    return text

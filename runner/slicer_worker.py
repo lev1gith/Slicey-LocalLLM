@@ -232,7 +232,9 @@ def run():
         budget = os.environ.get("SLICER_BENCH_SKILLS_BUDGET", "")
         budget = int(budget) if budget else None
 
-        task_prompt = json.loads(os.environ["SLICER_BENCH_TASK_JSON"])["prompt"]
+        # live mode's task has the earlier chat in its prompt; skills are picked by the request alone
+        task_json = json.loads(os.environ["SLICER_BENCH_TASK_JSON"])
+        task_prompt = task_json.get("skills_query") or task_json["prompt"]
         task_prompt = task_prompt.replace(str(TEST_FILES), "{TEST_FILES}")  # make path words not count in bm25
         given = []  # skills put into the prompt whole
         skills_text = ""

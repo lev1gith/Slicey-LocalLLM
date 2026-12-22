@@ -97,6 +97,8 @@ def request_words(request):
 # an earlier escalated request similar to this one(word overlap >= threshold), or None
 # stops the same kind of requests from being escalated twice; an "infra" escalation taught nothing,
 # so it doesn't block a retry
+# shortcut: compares the requests alone, so short follow-ups from different chats ("now the left one") look
+# alike; compare them with their earlier chat if that blocks real escalations
 def similar_escalated(request, entries, threshold=0.6):
     words = request_words(request)
     for entry in entries:
