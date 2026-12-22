@@ -1,0 +1,9 @@
+{
+  "id": "esc-0021",
+  "model": "qwen3-5-4b",
+  "request": "Load /Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/checks/test_files/MRHead.nrrd as `MRHead`, show it in the Green slice view, and move that view to a physical offset of -12 mm.",
+  "snapshot": "results/part4/live/requests/2026-12-22T17-37-46/snapshot.mrb",
+  "local_chat": "results/part4/live/requests/2026-12-22T17-37-46/chat.md",
+  "frontier_chat": "results/part4/live/esc-0021/frontier/chat.md",
+  "frontier_scene": "results/part4/live/esc-0021/frontier/scene.txt"
+}

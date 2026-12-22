@@ -1,0 +1,9 @@
+{
+  "id": "esc-0020",
+  "model": "qwen3-5-4b",
+  "request": "Load /Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/checks/test_files/MRHead.nrrd as `MRHead` and /Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/checks/test_files/fiducials.mrk.json as `Benchmark Fiducials`. Save the scene as /Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/checks/test_files/outputs/mrhead_scene/MRHead.mrml, with the data files of both nodes saved in that same directory.",
+  "snapshot": "results/part4/live/requests/2026-12-21T01-22-37/snapshot.mrb",
+  "local_chat": "results/part4/live/requests/2026-12-21T01-22-37/chat.md",
+  "frontier_chat": "results/part4/live/esc-0020/frontier/chat.md",
+  "frontier_scene": "results/part4/live/esc-0020/frontier/scene.txt"
+}

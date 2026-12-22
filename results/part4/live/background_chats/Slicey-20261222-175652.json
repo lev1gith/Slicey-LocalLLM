@@ -1,0 +1,1 @@
+{"version": 1, "preamble": "", "messages": [{"role": "user", "content": "Reply with only OK. Do not call any tools."}, {"role": "assistant", "content": [{"type": "text", "text": "OK"}]}]}

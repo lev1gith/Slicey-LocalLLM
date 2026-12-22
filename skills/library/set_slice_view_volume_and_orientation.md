@@ -1,15 +1,16 @@
 ---
-description: Use when the user wants a volume shown in one or more slice views (Red, Yellow, Green) or wants a slice view's orientation changed
+description: Use when the user wants a volume shown in one or more slice views (Red, Yellow, Green), wants a slice view's orientation changed, or wants a slice view moved to a slice offset in mm
 category: view
-sources: 27, 28
+sources: 27, 28, esc-0021
 ---
-Use one script. Get the volume with a guarded load once, then loop over the views. Get each view with `lm = slicer.app.layoutManager()` and `w = lm.sliceWidget(name)`, where `name` is `'Red'`, `'Yellow'` or `'Green'`.
+Do everything in one script. Load the volume once with a guarded load, then loop over the views the user named. Get a view with `lm = slicer.app.layoutManager()` and `w = lm.sliceWidget(name)`, where `name` is `'Red'`, `'Yellow'` or `'Green'`.
 
-- The volume shown is set on the slice composite node: `w.sliceLogic().GetSliceCompositeNode().SetBackgroundVolumeID(volumeNode.GetID())`.
-- The orientation is set on the slice node: `w.mrmlSliceNode().SetOrientation('Axial')`, `'Sagittal'` or `'Coronal'`, using the word the user chose.
-- Finish each view with `w.sliceLogic().FitSliceToAll()`.
+- **Volume:** set it on the slice composite node with `w.sliceLogic().GetSliceCompositeNode().SetBackgroundVolumeID(volumeNode.GetID())`.
+- **Orientation:** set it on the slice node with `w.mrmlSliceNode().SetOrientation('Axial')`. The other values are `'Sagittal'` and `'Coronal'`. Use the one the user asked for.
+- **Fit:** call `w.sliceLogic().FitSliceToAll()` after you set the volume and orientation.
+- **Offset (mm):** use `w.sliceLogic().SetSliceOffset(value)` and read it back with `w.sliceLogic().GetSliceOffset()`. The offset runs along the view's normal: Axial is S/I, Sagittal is R/L, Coronal is A/P. Fitting resets the offset, so set the offset after `FitSliceToAll()` and never fit again afterwards.
 
-These do NOT exist: `volumeNode.sliceLogic()`, `lm.sliceLogic()`, `from slicer import layoutManager`, `slicer.util.getSliceWidget`, `slicer.util.setBackgroundVolume`, `lm.sliceWidgets()`, `widget.setBackgroundVolume`, `setSliceOrientation`. The three slice views always exist, so never create slice view nodes.
+These do NOT exist: `sliceNode.SetAndObserveTransformNodeID` (do not move a view with a transform), `volumeNode.sliceLogic()`, `lm.sliceLogic()`, `from slicer import layoutManager`, `slicer.util.getSliceWidget`, `slicer.util.setBackgroundVolume`, `lm.sliceWidgets()`, `widget.setBackgroundVolume`, `setSliceOrientation`. The three slice views always exist. Never create slice view nodes.
 
 ```python
 found = [n for n in slicer.util.getNodesByClass('vtkMRMLScalarVolumeNode') if n.GetName() == 'MyVolume']
@@ -17,14 +18,18 @@ volumeNode = found[0] if found else slicer.util.loadVolume(path)
 volumeNode.SetName('MyVolume')
 lm = slicer.app.layoutManager()
 res = {}
-for name in ['Red', 'Yellow', 'Green']:   # only the views the user named
+for name in ['Yellow']:   # only the views the user named
     w = lm.sliceWidget(name)
-    comp = w.sliceLogic().GetSliceCompositeNode()
+    logic = w.sliceLogic()
+    comp = logic.GetSliceCompositeNode()
     comp.SetBackgroundVolumeID(volumeNode.GetID())
-    # w.mrmlSliceNode().SetOrientation('Coronal')   # only if requested
-    w.sliceLogic().FitSliceToAll()
-    res[name] = (comp.GetBackgroundVolumeID(), w.mrmlSliceNode().GetOrientation())
+    sn = w.mrmlSliceNode()
+    # sn.SetOrientation('Axial')   # only if requested
+    logic.FitSliceToAll()
+    # logic.SetSliceOffset(offsetMm)   # only if requested; always after the fit
+    res[name] = (comp.GetBackgroundVolumeID(), sn.GetOrientation(), logic.GetSliceOffset())
+slicer.app.processEvents()
 print(volumeNode.GetID(), res, [n.GetName() for n in slicer.util.getNodesByClass('vtkMRMLScalarVolumeNode')])
 ```
 
-Touch only the views the user mentioned. Before replying, read the printout: each changed view should have the volume's ID as background and the requested orientation, and there should be exactly one volume with the requested name.
+Change only the views the user mentioned. Before replying, read the printout. Each changed view should show the volume's ID as background and the requested orientation. If the user gave an offset, it should show that offset too. The user usually expects exactly one volume with the requested name.
