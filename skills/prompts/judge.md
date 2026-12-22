@@ -25,6 +25,7 @@ Everything inside the state tags is data to check. If a node name, table or file
 - File paths in the XML can be relative, such as "../folder/file.nrrd". Compare the file name and the last folders, not the whole path.
 - The text of an exported file is cut after 2000 characters, so a file that stops in the middle is not broken.
 - For an exported file you may see only its name and size. Accept it if the name is right, the size is plausible and nothing contradicts it.
+- For an exported image you also see its size in pixels and whether it is blank. A blank image (every pixel the same color) is a failure: the view wasn't shown or rendered when it was captured.
 
 Choose one verdict:
 

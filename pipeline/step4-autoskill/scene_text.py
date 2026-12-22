@@ -24,6 +24,7 @@ INPUT_READERS = {
     ".mrk.json": ("vtkMRMLMarkupsFiducialNode", "vtkMRMLMarkupsJsonStorageNode"),
 }
 PATH = re.compile(r"/[^\s`'\"]+")  # an absolute path in the request
+IMAGE_READERS = {".png": "vtkPNGReader", ".jpg": "vtkJPEGReader", ".jpeg": "vtkJPEGReader"}
 DATA_CLASSES = ("vtkMRMLVolumeNode", "vtkMRMLSegmentationNode", "vtkMRMLModelNode",
                 "vtkMRMLMarkupsNode", "vtkMRMLTableNode")
 
@@ -186,6 +187,19 @@ def input_facts(request, outputs_folder=None):
     return "\n\n".join(entries) or "(none)"
 
 
+# an image's size and whether it's blank: a capture of a view that isn't shown in the layout is one flat
+# color, which its file size alone doesn't tell the judge (esc-0030)
+def image_facts(path):
+    reader = getattr(vtk, IMAGE_READERS[path.suffix.lower()])()
+    reader.SetFileName(str(path))
+    reader.Update()
+    image = reader.GetOutput()
+    width, height, _ = image.GetDimensions()
+    pixels = ns.vtk_to_numpy(image.GetPointData().GetScalars())
+    blank = bool((pixels == pixels[0]).all())
+    return f"image {width}x{height} pixels, " + ("blank: every pixel the same color" if blank else "not blank")
+
+
 # list the files the model created during the task so we can pass it to the judge
 def output_files(folder):
     file_types = [".txt", ".csv", ".json"]
@@ -194,7 +208,13 @@ def output_files(folder):
     for file in sorted(Path(folder).rglob("*")):
         if not file.is_file() or file.name.startswith("."):
             continue
-        lines.append(f"{file.relative_to(folder)}, {file.stat().st_size} bytes")
+        line = f"{file.relative_to(folder)}, {file.stat().st_size} bytes"
+        if file.suffix.lower() in IMAGE_READERS:
+            try:
+                line += ", " + image_facts(file)
+            except Exception as e:
+                line += f", image not read: {e!r}"
+        lines.append(line)
         if file.suffix in file_types:
             lines.append(file.read_text(encoding="utf-8", errors="replace")[:MAX_CHARS])
 
