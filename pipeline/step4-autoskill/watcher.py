@@ -66,8 +66,10 @@ MODE_HELP = {
     "bm25": "BM25: the default skills + the skills that best match your message, up to the budget. "
             "Later messages add new matches.",
 }
-MODE_KEY, BUDGET_KEY = "SliceyLocalLLM/skillsMode", "SliceyLocalLLM/skillsBudget"
-DEFAULT_BUDGET = 12000   # characters, for bm25 and hybrid
+# the panel takes the budget in tokens (a new key, so an older characters value isn't read as tokens);
+# retrieve, the ledger and the background runs keep working in characters (tokens x CHARS_PER_TOKEN)
+MODE_KEY, BUDGET_KEY = "SliceyLocalLLM/skillsMode", "SliceyLocalLLM/skillsBudgetTokens"
+DEFAULT_BUDGET_TOKENS = 3500   # about 12,000 characters, for bm25 and hybrid
 # bm25/hybrid in an open chat: a later message adds skills the chat doesn't have yet, if they score at least
 # this share of the message's best match (weak matches would add noise at every message)
 ADD_MIN_SHARE = 0.5
@@ -102,7 +104,8 @@ class Watcher:
         self.mode = settings.value(MODE_KEY, "full")
         if self.mode not in SKILLS_MODES:
             self.mode = "full"
-        self.budget = int(settings.value(BUDGET_KEY, DEFAULT_BUDGET))
+        self.budget_tokens = int(settings.value(BUDGET_KEY, DEFAULT_BUDGET_TOKENS))
+        self.budget = round(self.budget_tokens * CHARS_PER_TOKEN)   # characters, what retrieve uses
         self.skills_chars = 0     # characters of the skills part of skills_text
         self.library_size = 0     # skills in the library when it was last read, for the skills line
         self.redoing = None       # the request the frontier model is redoing, see redo()
@@ -249,8 +252,9 @@ class Watcher:
             self.mode = mode
             settings.setValue(MODE_KEY, mode)
             self.mode_combo.toolTip = MODE_HELP[mode]
-        if budget is not None:
-            self.budget = budget
+        if budget is not None:   # tokens from the panel
+            self.budget_tokens = budget
+            self.budget = round(budget * CHARS_PER_TOKEN)
             settings.setValue(BUDGET_KEY, budget)
         self.budget_spin.enabled = self.mode in ("bm25", "hybrid")
         self.skills_text, self.skills_given, self.skills_chars = self.library_text()
@@ -452,12 +456,13 @@ class Watcher:
         row.addWidget(self.mode_combo)
         row.addWidget(qt.QLabel("Budget:"))
         self.budget_spin = qt.QSpinBox()
-        self.budget_spin.setRange(1000, 200000)
-        self.budget_spin.setSingleStep(1000)
-        self.budget_spin.setSuffix(" chars")
-        self.budget_spin.value = self.budget
+        self.budget_spin.setRange(300, 60000)
+        self.budget_spin.setSingleStep(250)
+        self.budget_spin.setSuffix(" tokens")
+        self.budget_spin.value = self.budget_tokens
         self.budget_spin.enabled = self.mode in ("bm25", "hybrid")
-        self.budget_spin.toolTip = "characters of skills bm25 and hybrid may put in, the default skills included"
+        self.budget_spin.toolTip = (f"Tokens of skills bm25 and hybrid may put in, the default skills (about 1,100 "
+                                    f"tokens) included. An estimate: characters / {CHARS_PER_TOKEN}")
         self.budget_spin.valueChanged.connect(lambda value: self.on_skills_setting(budget=value))
         row.addWidget(self.budget_spin, 1)
         layout.addWidget(skills_row)
