@@ -19,8 +19,8 @@ sys.path.insert(0, str(STEP4_DIR.parent))   # pipeline/: build, library, retriev
 sys.path.insert(0, str(STEP4_DIR))          # step4-autoskill/: detector, escalate, ...
 from build import RESULTS_DIR, ROOT
 from escalate import FRONTIER_MODEL
-from retrieve import skills_prompt
-from library import SKILLS_PATH, load_library
+from retrieve import skills_prompt, select_skills, bm25_scores, DEFAULT_SKILLS
+from library import SKILLS_PATH, load_library, render
 from detector import load_profiles, should_escalate
 from signals import chat_signals
 from ledger import load_ledger, append, update
@@ -53,6 +53,19 @@ OUTCOME_TEXT = {
     "error": "stopped by an error, see live_worker.log",
 }
 
+# how the skills reach the model (see retrieve.skills_prompt); "off" gives none. Chosen in the panel and
+# remembered in Slicer's settings under these keys
+SKILLS_MODES = ["off", "full", "index", "hybrid", "bm25"]
+MODE_KEY, BUDGET_KEY = "SliceyLocalLLM/skillsMode", "SliceyLocalLLM/skillsBudget"
+DEFAULT_BUDGET = 12000   # characters, for bm25 and hybrid
+# bm25/hybrid in an open chat: a later message adds skills the chat doesn't have yet, if they score at least
+# this share of the message's best match (weak matches would add noise at every message)
+ADD_MIN_SHARE = 0.5
+# the model's context in tokens, for the warning when the skills take much of it.
+# shortcut: LM Studio's default for the local models here; read it from the server if users differ
+CONTEXT_TOKENS = 32768
+CHARS_PER_TOKEN = 3.5   # rough, for English text with code
+
 WATCHER = None   # the running watcher, None when stopped
 
 
@@ -70,8 +83,17 @@ class Watcher:
         self.previous = None   # the last finished request, whose snapshot "Wrong result" may still need
         self.pending = None    # the escalated request waiting for Retry/Dismiss
         self.frame = None      # the watcher's part of the Slicey panel, None when not shown
-        self.skills_text = None   # the user's instructions + the library, what Slicey should use
+        self.skills_text = None   # the user's instructions + the skills, what a new chat should start with
+        self.skills_given = []    # the skills in skills_text
         self.applied_text = None  # the instructions Slicey has now; differs from skills_text until it's safe to set
+        self.chat_skills = []     # the skills the current chat has had: the start ones plus later additions
+        self.chat_chars = 0       # characters of skills text the current chat has had, for the context warning
+        settings = slicer.app.userSettings()
+        self.mode = settings.value(MODE_KEY, "full")
+        if self.mode not in SKILLS_MODES:
+            self.mode = "full"
+        self.budget = int(settings.value(BUDGET_KEY, DEFAULT_BUDGET))
+        self.skills_chars = 0     # characters of the skills part of skills_text
         self.redoing = None       # the request the frontier model is redoing, see redo()
         self.user_model = None    # (backend, model id) to switch back to after a redo
         self.worker = None        # the job process (QProcess), started with the first job
@@ -93,14 +115,14 @@ class Watcher:
         LIVE_DIR.mkdir(parents=True, exist_ok=True)
         OWN_TEXT_FILE.write_text(self.own_text, encoding="utf-8")
 
-        self.skills_text = self.library_text()
+        self.skills_text, self.skills_given, self.skills_chars = self.library_text()
         self.profiles = load_profiles(PROFILE_FOLDERS)
 
         self.prev_handler = self.logic.onEvent
         self.logic.onEvent = self.on_event
         self.add_ui()
         if not self.apply_instructions():
-            self.status_label.text = "the skills library is used from your next new chat"
+            self.skills_label.text = f"skills: {self.mode}, used from your next new chat"
 
         self.idle_timer = qt.QTimer()
         self.idle_timer.setSingleShot(True)
@@ -108,24 +130,103 @@ class Watcher:
         self.idle_timer.timeout.connect(lambda: self.send_worker({"cmd": "go"}))
         self.resume_jobs()
 
-    # the user's own instructions with the current skills library after them
-    def library_text(self):
-        skills, _ = skills_prompt(load_library(SKILLS_PATH), "full", "", None, str(SKILLS_PATH))
-        return f"{self.own_text}\n\n{skills}" if self.own_text else skills
+    # the user's own instructions with the skills for the current mode after them; bm25 and hybrid pick by
+    # the request, and without one (at start, after a mode change) only the default skills go in.
+    # Returns (text, names of the skills put in whole, characters of the skills part)
+    def library_text(self, request=""):
+        skills, given = "", []
+        if self.mode != "off":
+            budget = None
+            if self.mode in ("bm25", "hybrid"):
+                budget = self.budget if request else 0
+            skills, given = skills_prompt(load_library(SKILLS_PATH), self.mode, request, budget, str(SKILLS_PATH))
+        text = "\n\n".join(part for part in (self.own_text, skills) if part)
+        return text, given, len(skills)
 
     # gives Slicey skills_text when that is safe, True if it's in place. In an open chat, Slicey pastes the
     # whole changed context (the library, ~50k characters) in front of the next message; without an agent
     # session (a new chat, or the claude-api backend, which rebuilds its prompt every turn) it reads it
-    # into the system prompt instead. Called again at every request, so it lands at the next new chat
+    # into the system prompt instead. Called again at every request, so it lands at the next new chat;
+    # the chat then starts over with skills_given
     def apply_instructions(self):
         from SliceyLib import Settings
-        if self.applied_text == self.skills_text:
-            return True
         if self.logic._agentSession is not None:
-            return False
-        Settings.setCustomSystemPromptText(self.skills_text)
-        self.applied_text = self.skills_text
+            return self.applied_text == self.skills_text
+        if self.applied_text != self.skills_text:
+            Settings.setCustomSystemPromptText(self.skills_text)
+            self.applied_text = self.skills_text
+        self.share_skills_folder(self.mode in ("index", "hybrid"))
+        self.chat_skills, self.chat_chars = list(self.skills_given), self.skills_chars
+        self.show_skills()
         return True
+
+    # index and hybrid let the model open skill files, so the skills folder is in Slicey's shared folders,
+    # read-only; other modes take it out. Only called without an open chat: a changed folder list in an
+    # open chat would also make Slicey paste the whole context into the next message
+    def share_skills_folder(self, share):
+        from SliceyLib import Settings
+        folders = [f for f in Settings.getSharedFolders() if f.get("path") != str(SKILLS_PATH)]
+        if share:
+            folders.append({"path": str(SKILLS_PATH), "writable": False})
+        if folders != Settings.getSharedFolders():
+            Settings.setSharedFolders(folders)
+
+    # bm25/hybrid in an open chat: skills this message matches that the chat doesn't have yet go into the
+    # instructions alone, so Slicey pastes only them in front of the message (the earlier skills stay in the
+    # chat). Nothing new, nothing changes and nothing is pasted
+    def add_skills(self, request):
+        from SliceyLib import Settings
+        skills = load_library(SKILLS_PATH)
+        scores = bm25_scores(skills, request)
+        best = max(scores.values(), default=0)
+        if best <= 0:
+            return
+        # this message's own picks without the defaults (the chat has them), so the budget is for matching skills
+        # only and the same message always gives the same picks; the chat's earlier skills are left out after
+        pool = {name: s for name, s in skills.items() if name not in DEFAULT_SKILLS}
+        new = {name: skills[name] for name in select_skills(pool, request, self.budget)
+               if name not in self.chat_skills and scores.get(name, 0) >= ADD_MIN_SHARE * best}
+        if not new:
+            return
+        added = render(new)
+        text = "\n\n".join(part for part in (self.own_text, added) if part)
+        Settings.setCustomSystemPromptText(text)
+        self.applied_text = text
+        self.chat_skills += list(new)
+        self.chat_chars += len(added)
+        self.show_skills(f"added {', '.join(new)} for this message")
+
+    # the skills line: mode, what the chat has, and a warning when the skills take much of the context
+    def show_skills(self, note=None):
+        if self.mode == "off":
+            self.skills_label.text = "skills: off"
+            return
+        tokens = self.chat_chars / CHARS_PER_TOKEN
+        share = tokens / CONTEXT_TOKENS
+        text = (f"skills: {self.mode}, {len(self.chat_skills)} skills"
+                f"{' + index' if self.mode in ('index', 'hybrid') else ''}, ~{tokens / 1000:.1f}k tokens")
+        if note:
+            text += f"; {note}"
+        context = f"{CONTEXT_TOKENS // 1024}k"
+        if share >= 1:
+            text += f". Warning: the skills alone are larger than the model's {context} context"
+        elif share >= 0.5:
+            text += f". Warning: the skills take ~{share:.0%} of the model's {context} context, so a long chat may overflow it"
+        self.skills_label.text = text
+
+    # a new mode or budget from the panel: remembered, and used from the next new chat (now if none is open)
+    def on_skills_setting(self, mode=None, budget=None):
+        settings = slicer.app.userSettings()
+        if mode is not None:
+            self.mode = mode
+            settings.setValue(MODE_KEY, mode)
+        if budget is not None:
+            self.budget = budget
+            settings.setValue(BUDGET_KEY, budget)
+        self.budget_spin.enabled = self.mode in ("bm25", "hybrid")
+        self.skills_text, self.skills_given, self.skills_chars = self.library_text()
+        if not self.apply_instructions():
+            self.skills_label.text = f"skills: {self.mode}, used from your next new chat"
 
     # Slicey's events, on Slicer's main thread: Slicey's own panel handler first, then the watcher's part.
     # Turns the watcher runs itself (Opus redo, verification) aren't user requests
@@ -160,7 +261,7 @@ class Watcher:
         # stopped during a redo (or cancel() didn't finish the turn yet): back to the user's model and library
         if self.redoing is not None:
             update(self.redoing["entry_id"], {"outcome": "cancelled"})
-            self.set_model(*self.user_model, self.skills_text)
+            self.set_model(*self.user_model, self.skills_text, self.mode in ("index", "hybrid"))
             self.redoing = None
             self.driving = False
 
@@ -173,6 +274,7 @@ class Watcher:
         # restore first: if it fails, the file still holds the user's text for the next start()
         if self.own_text is not None:
             Settings.setCustomSystemPromptText(self.own_text)
+            self.share_skills_folder(False)
             OWN_TEXT_FILE.unlink(missing_ok=True)
 
         if self.frame is not None:
@@ -184,8 +286,14 @@ class Watcher:
         # the user is busy: background runs wait (one already started finishes first)
         self.idle_timer.stop()
         self.send_worker({"cmd": "pause"})
-        # runs before Slicey opens the chat's agent session, so a new chat gets the current library
-        self.apply_instructions()
+        request = self.logic.messages[-1]["content"]
+        # runs before Slicey opens the chat's agent session, so a new chat gets the skills for its first
+        # message; in an open chat, bm25/hybrid may add skills this message needs
+        if self.logic._agentSession is None:
+            self.skills_text, self.skills_given, self.skills_chars = self.library_text(request)
+            self.apply_instructions()
+        elif self.mode in ("bm25", "hybrid"):
+            self.add_skills(request)
         self.wrong_button.enabled = False
         if self.pending:   # a new request while the ask row is open counts as Dismiss
             self.on_dismiss()
@@ -202,8 +310,11 @@ class Watcher:
         folder.mkdir(parents=True)
         chat_path = self.logic.chatLogPath
         self.current = {
-            "request": self.logic.messages[-1]["content"],
+            "request": request,
             "model": self.widget.ui.modelComboBox.currentText,
+            "skills_mode": self.mode,
+            "skills_budget": self.budget if self.mode in ("bm25", "hybrid") else None,
+            "skills_given": list(self.chat_skills),
             "folder": folder,
             "snapshot": self.save_snapshot(folder / "snapshot.mrb"),
             # Slicey rewrites its whole log after each message, so the turn is what comes after this
@@ -267,6 +378,9 @@ class Watcher:
                             "reason": reason,
                             "passed": None,
                             "run": str(current["folder"].relative_to(ROOT)),
+                            "skills_mode": current["skills_mode"],
+                            "skills_budget": current["skills_budget"],
+                            "skills_given": current["skills_given"],
                             "errors": current["errors"],
                             "signals": signals})
             current["decision"] = decision
@@ -293,6 +407,33 @@ class Watcher:
     def add_ui(self):
         self.frame = qt.QFrame()
         layout = qt.QVBoxLayout(self.frame)
+
+        # skills mode and budget; signals are connected after the values are set, so setting them isn't a change
+        skills_row = qt.QWidget()
+        row = qt.QHBoxLayout(skills_row)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(qt.QLabel("Skills:"))
+        self.mode_combo = qt.QComboBox()
+        self.mode_combo.addItems(SKILLS_MODES)
+        self.mode_combo.setCurrentIndex(SKILLS_MODES.index(self.mode))
+        self.mode_combo.currentTextChanged.connect(lambda mode: self.on_skills_setting(mode=mode))
+        row.addWidget(self.mode_combo)
+        row.addWidget(qt.QLabel("Budget:"))
+        self.budget_spin = qt.QSpinBox()
+        self.budget_spin.setRange(1000, 200000)
+        self.budget_spin.setSingleStep(1000)
+        self.budget_spin.setSuffix(" chars")
+        self.budget_spin.value = self.budget
+        self.budget_spin.enabled = self.mode in ("bm25", "hybrid")
+        self.budget_spin.toolTip = "characters of skills bm25 and hybrid may put in, the default skills included"
+        self.budget_spin.valueChanged.connect(lambda value: self.on_skills_setting(budget=value))
+        row.addWidget(self.budget_spin, 1)
+        layout.addWidget(skills_row)
+
+        self.skills_label = qt.QLabel()
+        self.skills_label.wordWrap = True
+        self.skills_label.setSizePolicy(qt.QSizePolicy.Ignored, qt.QSizePolicy.Preferred)
+        layout.addWidget(self.skills_label)
 
         self.wrong_button = qt.QPushButton("Wrong results from model")
         self.wrong_button.enabled = False
@@ -376,11 +517,12 @@ class Watcher:
     # switches Slicey's model without the backend dropdown, whose handler would start a new chat.
     # Instructions and backend change together: Slicey then starts a new agent session with the new
     # system prompt and passes it the earlier chat. Changing only the instructions would paste the
-    # whole context (the library) into the next message instead
-    def set_model(self, backend, model_id, instructions):
+    # whole context (the library) into the next message instead. share_skills: the skills folder for index/hybrid
+    def set_model(self, backend, model_id, instructions, share_skills):
         from SliceyLib import Settings
         Settings.setCustomSystemPromptText(instructions)
         self.applied_text = instructions
+        self.share_skills_folder(share_skills)
         Settings.setBackend(backend)
         Settings.setBackendModel(backend, model_id)
 
@@ -431,7 +573,7 @@ class Watcher:
             # a claude-api turn doesn't use the agent session, so without this the local model's old
             # session would come back afterwards without the frontier model's turn in it
             self.logic.closeAgentSession()
-            self.set_model(*frontier, self.own_text)
+            self.set_model(*frontier, self.own_text, False)
             if not self.widget._isConnected():
                 raise RuntimeError(f"{FRONTIER_MODEL}'s backend isn't connected: connect it once in the Slicey panel")
 
@@ -451,7 +593,7 @@ class Watcher:
             traceback.print_exc()
             self.redoing = None
             self.driving = False
-            self.set_model(*self.user_model, self.skills_text)
+            self.set_model(*self.user_model, self.skills_text, self.mode in ("index", "hybrid"))
             update(entry_id, {"outcome": "frontier_error", "error": str(e)})
             self.status_label.text = (f"{entry_id}: the retry failed ({e}); your scene from before the retry "
                                       f"is in {local_result}")
@@ -486,14 +628,16 @@ class Watcher:
                    "snapshot": str(Path(redo["snapshot"]).relative_to(ROOT)),
                    "local_chat": str((redo["folder"] / "chat.md").relative_to(ROOT)),
                    "frontier_chat": str((frontier_dir / "chat.md").relative_to(ROOT)),
-                   "frontier_scene": str((frontier_dir / "scene.txt").relative_to(ROOT))}
+                   "frontier_scene": str((frontier_dir / "scene.txt").relative_to(ROOT)),
+                   "skills_mode": redo["skills_mode"],
+                   "skills_budget": redo["skills_budget"]}
             (redo["dir"] / "job.json").write_text(json.dumps(job, indent=2, ensure_ascii=False), encoding="utf-8")
             update(entry_id, {"frontier_run": str(frontier_dir.relative_to(ROOT))})
             self.status_label.text = (f"{entry_id}: {FRONTIER_MODEL} is done. The skill check starts once you "
                                       f"haven't sent a Slicey prompt for {IDLE_S // 60} minutes")
             self.queue_job(redo["dir"] / "job.json")
         finally:
-            self.set_model(*self.user_model, self.skills_text)
+            self.set_model(*self.user_model, self.skills_text, self.mode in ("index", "hybrid"))
             self.driving = False
             self.idle_timer.start()
         print(f"watcher: {self.status_label.text}")
@@ -573,7 +717,7 @@ class Watcher:
                 text = OUTCOME_TEXT.get(message["outcome"], message["outcome"]).format(skill=message.get("skill"))
                 self.status_label.text = f"{message['done']}: {text}"
                 if message["outcome"] == "accepted":
-                    self.skills_text = self.library_text()
+                    self.skills_text, self.skills_given, self.skills_chars = self.library_text()
                     if not self.apply_instructions():
                         self.status_label.text += "; the new skill is used from your next new chat"
             elif "error" in message:

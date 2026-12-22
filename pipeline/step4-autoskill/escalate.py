@@ -28,12 +28,17 @@ MAX_TRIES = 2                 # the first skill and one revision
 # task_args: ["--tasks", id] (a task of tasks/task_prompts.md) or ["--file", path] (live mode's one-task file).
 # skills: a library folder, or None for no skills. slicer_url: the Slicer to run in (None: the runner's default).
 # The runner's output goes line by line to progress: printed in benchmark mode, the status line in live mode
-def run_task(model, task_args, repeats, skills, dest, slicer_url=None, progress=print):
+def run_task(model, task_args, repeats, skills, dest, slicer_url=None, progress=print,
+             skills_mode="full", skills_budget=None):
     # -u: unbuffered, or the lines would only arrive when the runner ends
     command = [sys.executable, "-u", "runner/run_benchmark.py", "--model", model, *task_args,
                "--repeats", str(repeats)]
     if skills:
         command += ["--skills", str(skills)]
+        if skills_mode != "full":   # full is the runner's default; benchmark commands stay as they were
+            command += ["--skills_mode", skills_mode]
+        if skills_budget:
+            command += ["--skills_budget", str(skills_budget)]
     if slicer_url:
         command += ["--slicer_url", slicer_url]
     start = time.time()
@@ -294,10 +299,16 @@ def escalate_live(job_file, slicer_url, progress=print, ledger_file=LEDGER_FILE,
                                       "start_scene": str(ROOT / job["snapshot"])}], ensure_ascii=False),
                          encoding="utf-8")
 
+    # the runs use the user's skills mode; "off" runs with the full library, since a skill check without
+    # skills can't tell whether the skill helps
+    mode = job.get("skills_mode", "full")
+    mode, budget = ("full", None) if mode == "off" else (mode, job.get("skills_budget"))
+
     def run(skills, dest):
         if before_run:
             before_run()
-        return run_task(model, ["--file", str(task_file)], REPEATS, skills, dest, slicer_url, progress)
+        return run_task(model, ["--file", str(task_file)], REPEATS, skills, dest, slicer_url, progress,
+                        mode, budget if mode in ("bm25", "hybrid") else None)
 
     try:
         progress(f"{esc_id}: checking the frontier model's result")
