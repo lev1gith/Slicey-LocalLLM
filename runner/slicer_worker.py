@@ -65,7 +65,7 @@ def main():
 
     # create event loop so this script can wait while slicey works
     # slices sends the model request and processes the response async
-    timeout = 150
+    timeout = int(os.environ.get("SLICER_BENCH_TIMEOUT") or 150)   # run_benchmark's --timeout
     loop = qt.QEventLoop()
     finished = {"value": False, "timed_out": False, "errors": []}
 

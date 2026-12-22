@@ -22,14 +22,18 @@ FRONTIER_MODEL = "Opus 5.5"   # the name in Slicey's model list
 REPEATS = 3                   # local runs before and after the skill
 PASS_NEEDED = 2               # passes out of REPEATS that count as solved
 MAX_TRIES = 2                 # the first skill and one revision
+# live mode's time limit per background run: twice the local model's own turn in the user's chat, within these
+# bounds (seconds), so a long multi-step request isn't cut off at the benchmark's 150 s
+LIVE_TIMEOUT_S = (150, 600)
 
 
 # runs one task with the benchmark runner and moves the new run folder into dest; returns its path.
 # task_args: ["--tasks", id] (a task of tasks/task_prompts.md) or ["--file", path] (live mode's one-task file).
 # skills: a library folder, or None for no skills. slicer_url: the Slicer to run in (None: the runner's default).
 # The runner's output goes line by line to progress: printed in benchmark mode, the status line in live mode
+# timeout: seconds per attempt, None for the runner's default
 def run_task(model, task_args, repeats, skills, dest, slicer_url=None, progress=print,
-             skills_mode="full", skills_budget=None):
+             skills_mode="full", skills_budget=None, timeout=None):
     # -u: unbuffered, or the lines would only arrive when the runner ends
     command = [sys.executable, "-u", "runner/run_benchmark.py", "--model", model, *task_args,
                "--repeats", str(repeats)]
@@ -41,6 +45,8 @@ def run_task(model, task_args, repeats, skills, dest, slicer_url=None, progress=
             command += ["--skills_budget", str(skills_budget)]
     if slicer_url:
         command += ["--slicer_url", slicer_url]
+    if timeout:
+        command += ["--timeout", str(timeout)]
     start = time.time()
     try:
         with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -309,12 +315,15 @@ def escalate_live(job_file, slicer_url, progress=print, ledger_file=LEDGER_FILE,
     # skills can't tell whether the skill helps
     mode = job.get("skills_mode", "full")
     mode, budget = ("full", None) if mode == "off" else (mode, job.get("skills_budget"))
+    low, high = LIVE_TIMEOUT_S
+    # an older job without the turn's time gets the runner's default
+    timeout = min(high, max(low, round(2 * job["local_wall_s"]))) if job.get("local_wall_s") else None
 
     def run(skills, dest):
         if before_run:
             before_run()
         return run_task(model, ["--file", str(task_file)], REPEATS, skills, dest, slicer_url, progress,
-                        mode, budget if mode in ("bm25", "hybrid") else None)
+                        mode, budget if mode in ("bm25", "hybrid") else None, timeout=timeout)
 
     try:
         progress(f"{esc_id}: checking the frontier model's result")

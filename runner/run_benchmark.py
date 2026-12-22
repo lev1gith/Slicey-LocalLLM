@@ -16,8 +16,12 @@ SPLITS_FILE = RUNNER_DIR.parent / "skills" / "splits.json"
 LIBRARY_VERSIONS = RUNNER_DIR.parent / "skills" / "library_version"
 # Slicer's WebServer; live mode runs a second Slicer on another port
 SLICER_URL = "http://localhost:2016"
+TIMEOUT_S = 150   # per attempt; live mode passes a longer one for long requests
+# the HTTP wait goes past the worker's own time limit by this much, for saving the scene and chat after it
+SAVE_MARGIN_S = 150
 
-def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=None, slicer_url=SLICER_URL):
+def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=None, slicer_url=SLICER_URL,
+         timeout=TIMEOUT_S):
     path = TASKS_DIR / path
     if path.suffix == ".json":
         tasks = load_json_tasks(path)
@@ -45,7 +49,7 @@ def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=N
 
     # load skills before the first run at each iteration, so loading them doesn't affect the
     # task completion time
-    send_warmup_prompt(model, skills, mode, budget, slicer_url)
+    send_warmup_prompt(model, skills, mode, budget, slicer_url, timeout)
 
     for repeat in range(1, repeats + 1):
         for task in tasks:
@@ -55,13 +59,13 @@ def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=N
             # Slicer's /slicer/exec returns the value of __execResult as JSON
             # (printed output is not returned), so pass the worker's RESULT there
             scene_file = scenes_dir / f"task{task['id']}_rep{repeat}_outp.mrb"
-            code = build_code(task, model, str(scene_file), skills, mode, budget)
+            code = build_code(task, model, str(scene_file), skills, mode, budget, timeout)
             start = time.perf_counter()
             try:
                 response = requests.post(
                     f"{slicer_url}/slicer/exec",
                     data=code,
-                    timeout=300,
+                    timeout=timeout + SAVE_MARGIN_S,
                 )
                 response.raise_for_status()
             except requests.exceptions.RequestException as e:
@@ -102,7 +106,7 @@ def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=N
 
 # code that Slicer runs for one task: the worker reads the task from env variables
 # and returns its RESULT through __execResult
-def build_code(task, model, scene_file, skills, mode, budget):
+def build_code(task, model, scene_file, skills, mode, budget, timeout=TIMEOUT_S):
     return (
         "import os, runpy\n"
         f"os.environ['SLICER_BENCH_TASK_JSON'] = {json.dumps(task)!r}\n"
@@ -111,6 +115,7 @@ def build_code(task, model, scene_file, skills, mode, budget):
         f"os.environ['SLICER_BENCH_SKILLS'] = {skills!r}\n"
         f"os.environ['SLICER_BENCH_SKILLS_MODE'] = {mode!r}\n"
         f"os.environ['SLICER_BENCH_SKILLS_BUDGET'] = {str(budget or '')!r}\n"
+        f"os.environ['SLICER_BENCH_TIMEOUT'] = {str(timeout)!r}\n"
         # no attribution header, so every task starts with the same prompt and hits LM Studio's cache
         "os.environ['CLAUDE_CODE_ATTRIBUTION_HEADER'] = '0'\n"
         f"__execResult = runpy.run_path({str(Worker)!r}, run_name='__main__')['RESULT']\n"
@@ -119,12 +124,12 @@ def build_code(task, model, scene_file, skills, mode, budget):
 
 # the first request after the model loads has an empty prompt cache, so LM Studio
 # processes the whole system prompt (~40-90 s); one untimed request before the tasks fills it
-def send_warmup_prompt(model, skills, mode, budget, slicer_url=SLICER_URL):
+def send_warmup_prompt(model, skills, mode, budget, slicer_url=SLICER_URL, timeout=TIMEOUT_S):
     task = {"id": "warmup", "prompt": "Reply with only OK. Do not call any tools."}
-    code = build_code(task, model, "", skills, mode, budget)  # empty scene file: nothing is saved
+    code = build_code(task, model, "", skills, mode, budget, timeout)  # empty scene file: nothing is saved
     start = time.perf_counter()
     try:
-        response = requests.post(f"{slicer_url}/slicer/exec", data=code, timeout=300)
+        response = requests.post(f"{slicer_url}/slicer/exec", data=code, timeout=timeout + SAVE_MARGIN_S)
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
         print(f"warmup failed, continuing without it: {e}", flush=True)
@@ -262,6 +267,7 @@ if __name__ == "__main__":
     p.add_argument("--skills_budget", type=int,
                    help="max characters of whole skills in the prompt, needed for bm25 and hybrid, eg 12000")
     p.add_argument("--slicer_url", default=SLICER_URL, help="address of the Slicer WebServer (default: %(default)s)")
+    p.add_argument("--timeout", type=int, default=TIMEOUT_S, help="seconds per attempt (default: %(default)s)")
     args = p.parse_args()
     if args.tasks and args.split:
         p.error("use either --tasks or --split, not both")
@@ -286,4 +292,5 @@ if __name__ == "__main__":
         selected_skills = str(folder)
     main(model=args.model, path=args.file,
          task_ids = selected_ids,
-         repeats=args.repeats, skills=selected_skills, mode=args.skills_mode, budget=args.skills_budget, slicer_url=args.slicer_url)
+         repeats=args.repeats, skills=selected_skills, mode=args.skills_mode, budget=args.skills_budget, slicer_url=args.slicer_url,
+         timeout=args.timeout)

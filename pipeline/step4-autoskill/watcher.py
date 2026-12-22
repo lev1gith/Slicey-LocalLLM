@@ -399,6 +399,7 @@ class Watcher:
                       "session_usage": {"outputTokens": self.logic.sessionOutputTokens - current["start_tokens"]}}
             signals = chat_signals(turn_chat, record) if turn_chat is not None else None
             current["signals"] = signals   # "Wrong result" decides again from these
+            current["wall_s"] = record["wall_s"]   # sets the background runs' time limit
 
             if self.logic._cancelRequested:
                 decision, reason = "skip", "cancelled by user"
@@ -670,6 +671,7 @@ class Watcher:
                    "model": redo["model"],
                    "request": redo["request"],
                    "earlier_chat": str(redo["earlier_chat"].relative_to(ROOT)) if redo.get("earlier_chat") else None,
+                   "local_wall_s": redo.get("wall_s"),
                    "snapshot": str(Path(redo["snapshot"]).relative_to(ROOT)),
                    "local_chat": str((redo["folder"] / "chat.md").relative_to(ROOT)),
                    "frontier_chat": str((frontier_dir / "chat.md").relative_to(ROOT)),
