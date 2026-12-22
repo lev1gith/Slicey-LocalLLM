@@ -9,15 +9,19 @@ import requests
 STEP4_DIR = Path(__file__).resolve().parent
 SLICER_URL = "http://localhost:2016"   # the runner's default
 
-# runs inside Slicer; a stopped watcher is reloaded first, so edits to watcher.py are picked up
+# runs inside Slicer. A stopped watcher is imported fresh first, together with every pipeline/ module it
+# imports (ledger, detector, ...): reloading only watcher kept their old code until Slicer restarted
 START = """
-import sys, importlib
+import sys
 if {step4!r} not in sys.path:
     sys.path.insert(0, {step4!r})
 import watcher
 was_running = watcher.WATCHER is not None
 if not was_running:
-    watcher = importlib.reload(watcher)
+    for name, module in list(sys.modules.items()):
+        if (getattr(module, "__file__", None) or "").startswith({pipeline!r}):
+            del sys.modules[name]
+    import watcher
 watcher.start()
 __execResult = {{"was_running": was_running, "running": watcher.WATCHER is not None,
                 "status": watcher.WATCHER.status_label.text if watcher.WATCHER else ""}}
@@ -53,7 +57,7 @@ if __name__ == "__main__":
     p.add_argument("--slicer_url", default=SLICER_URL, help="address of the Slicer WebServer (default: %(default)s)")
     args = p.parse_args()
     template = START if args.command == "start" else STOP
-    result = run_in_slicer(args.slicer_url, template.format(step4=str(STEP4_DIR)))
+    result = run_in_slicer(args.slicer_url, template.format(step4=str(STEP4_DIR), pipeline=str(STEP4_DIR.parent)))
     if args.command == "start":
         if not result.get("running"):
             print("the watcher didn't start; see Slicer's Python console")
