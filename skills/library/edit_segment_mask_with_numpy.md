@@ -11,7 +11,7 @@ Use two scripts. The first loads the file once with `slicer.util.loadSegmentatio
 - Smoothing: blur the mask as float with `ndimage.gaussian_filter` and keep values `>= 0.5`. A size given in mm is the standard deviation; divide it by the spacing in reversed (z, y, x) order.
 - To keep the original segment, write the result into a new one from `s.AddEmptySegment('', newName, color)`.
 
-Always reshape the scalars with `.reshape(lm.GetDimensions()[::-1])`; a flat array gives wrong components. These do NOT exist: `vtk.vtkOrientedImageData`, `segNode.GetReferenceVolumeNode()`, `displayNode.GetSpacing()`, `slicer.util.getSegmentBinaryLabelmapRepresentation`, `segment.GetData()`, `vtk.vtkConnectedComponentsSegmentation`.
+Always reshape the scalars with `.reshape(lm.GetDimensions()[::-1])`; a flat array gives wrong components. The labelmap may be shared with other segments, so select this segment's voxels with `== s.GetSegment(segId).GetLabelValue()`, not `> 0`. These do NOT exist: `vtk.vtkOrientedImageData`, `segNode.GetReferenceVolumeNode()`, `displayNode.GetSpacing()`, `slicer.util.getSegmentBinaryLabelmapRepresentation`, `segment.GetData()`, `vtk.vtkConnectedComponentsSegmentation`.
 
 ```python
 import vtk, numpy as np
@@ -24,7 +24,7 @@ sid = s.GetSegmentIdBySegmentName('MySegment')
 def read(segId):
     lm = slicer.vtkOrientedImageData()
     L.GetSegmentBinaryLabelmapRepresentation(seg, segId, lm)
-    return lm, ns.vtk_to_numpy(lm.GetPointData().GetScalars()).reshape(lm.GetDimensions()[::-1]) > 0
+    return lm, ns.vtk_to_numpy(lm.GetPointData().GetScalars()).reshape(lm.GetDimensions()[::-1]) == s.GetSegment(segId).GetLabelValue()
 lm, mask = read(sid)
 lab, n = ndimage.label(mask)
 sizes = np.bincount(lab.ravel())[1:]
