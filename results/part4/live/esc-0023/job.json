@@ -1,0 +1,9 @@
+{
+  "id": "esc-0023",
+  "model": "qwen3-5-4b",
+  "request": "Load /Users/leventel/Desktop/personalCode/slicey_proj/slicey_tester/Slicey-LocalLLM/checks/test_files/islands_sizes.seg.nrrd as `Sized Islands`, create its closed-surface representation, and show only its `TumorMask` segment in the 3D view, with opacity 0.4.",
+  "snapshot": "results/part4/live/requests/2026-12-22T18-20-07/snapshot.mrb",
+  "local_chat": "results/part4/live/requests/2026-12-22T18-20-07/chat.md",
+  "frontier_chat": "results/part4/live/esc-0023/frontier/chat.md",
+  "frontier_scene": "results/part4/live/esc-0023/frontier/scene.txt"
+}
