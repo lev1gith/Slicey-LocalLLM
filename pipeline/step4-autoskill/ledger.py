@@ -2,6 +2,7 @@
 # what was asked, by which model, whether the frontier was called and whether the new skill helped.
 # The detector reads it to keep frontier calls rare (budget, no repeat escalations, models it doesn't help).
 import json
+import re
 import sys
 from contextlib import contextmanager
 from pathlib import Path
@@ -87,14 +88,20 @@ def calls_today(entries):
                if entry.get("frontier_called") and entry.get("time", "").startswith(today))
 
 
+# a request's words without the folders of its paths: live requests carry absolute paths whose ~12
+# folder words made unrelated requests look alike; the file name (e.g. MRHead.nrrd) still counts
+def request_words(request):
+    return set(tokenize(re.sub(r"/[^\s`'\"]*/", "", request)))
+
+
 # an earlier escalated request similar to this one(word overlap >= threshold), or None
 # stops the same kind of requests from being escalated twice; an "infra" escalation taught nothing,
 # so it doesn't block a retry
 def similar_escalated(request, entries, threshold=0.6):
-    words = set(tokenize(request))
+    words = request_words(request)
     for entry in entries:
         if entry.get("decision") == "escalate" and entry.get("outcome") != "infra":
-            other = set(tokenize(entry.get("request", "")))
+            other = request_words(entry.get("request", ""))
 
             if not words | other:
                 continue
