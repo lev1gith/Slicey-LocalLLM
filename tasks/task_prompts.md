@@ -190,3 +190,9 @@ Load `{TEST_FILES}/benchmark_ct.nrrd` as `Benchmark CT`. Create a segmentation n
 
 ### 64 — Remove islands below 10 voxels
 Load `{TEST_FILES}/islands_sizes.seg.nrrd` as `Sized Islands`. In its `TumorMask` segment, remove connected components smaller than 10 voxels and keep components of 10 voxels or larger.
+
+### 65 — Show a segment in 3D with opacity
+Load `{TEST_FILES}/islands_sizes.seg.nrrd` as `Sized Islands`, create its closed-surface representation, and show only its `TumorMask` segment in the 3D view, with opacity 0.4.
+
+### 66 — Write a node list
+Load `{TEST_FILES}/MRHead.nrrd` as `MRHead` and `{TEST_FILES}/sphere_model.stl` as `Sphere Model`. Write `{TEST_FILES}/outputs/node_list.txt` with one line per node in the scene: its name and its class name, separated by a tab.
