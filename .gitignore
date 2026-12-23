@@ -225,3 +225,13 @@ __marimo__/
 # scene files of the refinement runs (large; results.jsonl has the check results)
 results/part2/**/*.mrb
 results/part3/**/*.mrb
+
+# lock file of the Step 4 ledger (empty, only used while writing)
+results/part4/*.lock
+
+# live mode: the latest request's snapshot (deleted at the next request), the copy of the user's own instructions, logs
+results/part4/live/requests/*/snapshot.mrb
+results/part4/live/own_instructions.txt
+results/part4/live/*.log
+results/part4/check_s4/**/*.mrb
+results/stronger_models/**/*.mrb
