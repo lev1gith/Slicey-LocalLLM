@@ -149,7 +149,7 @@ Each line of `results.jsonl` is one task attempt:
 2. **Slicer's Web Server module** running on port **2016**, with the Slicer API (`/slicer/exec`) enabled.
 3. **For the local models:** LM Studio with its local server running. The model name must match the one in Slicey's model list (local-server backend). The model doesn't have to be loaded by hand: with LM Studio's just-in-time loading, the first request loads it with the model's default load settings, so set the context length there.
    **For the Opus baseline:** Slicey connected to Claude Code, so `Opus 5.5` appears in Slicey's model list (Claude subscription backend). The worker switches the backend itself.
-4. **Python 3** with `requests` (`pip install requests`) for the runner. The runner uses your normal Python, not Slicer's.
+4. **[uv](https://docs.astral.sh/uv/getting-started/installation/)**, which manages Python and the packages for the scripts you start from a terminal (see [Python environment](#python-environment)).
 
 Check that Slicer's exec endpoint is reachable:
 
@@ -158,14 +158,28 @@ curl -X POST http://localhost:2016/slicer/exec --data '__execResult = {"hello": 
 # -> {"hello": 1}
 ```
 
+### Python environment
+
+Run every command from the repo folder with `uv run` in front. The first one creates the environment (`.venv/`) and installs the packages from `uv.lock`, so there's nothing else to install.
+
+**You don't have to activate the environment for `uv run`.** Activate it only if you want to leave out `uv run` and type `python runner/run_benchmark.py …`. You have to do that again in every new terminal:
+
+| | macOS, Linux | Windows |
+|---|---|---|
+| Create it, if there's no `.venv/` yet | `uv sync` | `uv sync` |
+| Activate | `source .venv/bin/activate` | `.venv\Scripts\activate` |
+| Leave | `deactivate` | `deactivate` |
+
+Code that runs inside Slicer (the worker, the checks, the live-mode watcher) uses Slicer's own Python, so it never needs this environment. Without uv, any Python 3.9 or newer with `requests` installed works too.
+
 ### Run
 
 ```bash
-python runner/run_benchmark.py                          # all tasks, default model
-python runner/run_benchmark.py --tasks 01-08            # only tasks 01 to 08
-python runner/run_benchmark.py --model nemotron-3-nano --tasks 01-08,11 --repeats 3
-python runner/run_benchmark.py --model "Opus 5.5" --tasks 01-40   # frontier baseline
-python runner/run_benchmark.py --help
+uv run python runner/run_benchmark.py                          # all tasks, default model
+uv run python runner/run_benchmark.py --tasks 01-08            # only tasks 01 to 08
+uv run python runner/run_benchmark.py --model nemotron-3-nano --tasks 01-08,11 --repeats 3
+uv run python runner/run_benchmark.py --model "Opus 5.5" --tasks 01-40   # frontier baseline
+uv run python runner/run_benchmark.py --help
 ```
 
 | Option | Default | Meaning |
@@ -346,7 +360,7 @@ Each table lists the files a step of the diagram uses, in the order they run. A 
 | `split.py` | Setup | Makes the stratified 60/20/20 split by task id and category, and writes `splits.json`. |
 | `failure_summary.py` | Training chats | Summarises one run's failures. It reads `results.jsonl`, keeps **only training tasks** (from `splits.json`), and lists the ones that didn't pass every repeat, with their outcome, check failures and chat log path. Harness errors are listed separately, since they aren't model failures. Writes `failure_summary.json` into the run folder and calls no model. |
 | `build.py` | Evaluate the training chats, Frontier model drafts skills, Generalization rewrite | Reads the `failure_summary.json` of one or more local-model runs and of a reference run (Opus) and groups the failed training tasks by category. For each category it runs the three steps of the diagram: **draft** (`draft_skills.md` with the task prompts, the trimmed failed chats, the reference model's passing chats and the current library), **generalization rewrite** (`generalization_rewrite.md` with only the drafted skills, not the evidence, so nothing can be copied from it) and **lint**. Skills that pass are saved to `library/`. Skills that fail go back to drafting with lint's problems, up to 2 rounds; whatever still fails is kept in the build folder. All calls go through `llm.py`. It only gets training tasks, so it can't pass validation or test chats to the frontier model by accident. |
-| `lint.py` | Leakage lint | The leakage lint. A skill is rejected if its `sources` aren't all training tasks, or if it contains a task id (`task 34`, `check_05`), a file or folder name from `checks/test_files`, an absolute path, 6+ words copied from any task prompt (at least 3 of them real words, so runs of numbers don't count), a node or segment name the prompts ask for, or a number from the prompts. Every problem says which string matched. Generic Slicer words (`Sagittal`, `Bone`, …) and small integers are allowed. `python pipeline/lint.py` lints the whole library and exits with 1 if any skill fails. |
+| `lint.py` | Leakage lint | The leakage lint. A skill is rejected if its `sources` aren't all training tasks, or if it contains a task id (`task 34`, `check_05`), a file or folder name from `checks/test_files`, an absolute path, 6+ words copied from any task prompt (at least 3 of them real words, so runs of numbers don't count), a node or segment name the prompts ask for, or a number from the prompts. Every problem says which string matched. Generic Slicer words (`Sagittal`, `Bone`, …) and small integers are allowed. `uv run python pipeline/lint.py` lints the whole library and exits with 1 if any skill fails. |
 | `library.py` | Skills library V1 | Loads and saves skill files, and renders the library into the text that goes into the system prompt. Small models degrade with long prompts, so the worker records the length of that text with every result. |
 | `llm.py` | every "frontier model" box | The only place that calls the frontier model: `ask(prompt)` returns Claude's reply as text. Models are named by full id (`claude-opus-5-5`; the judge uses `claude-sonnet-5-5`), not by alias, so results don't change when Claude Code moves an alias to a newer model. `find_claude()` finds Claude Code on `PATH`, in the usual install folders or bundled with the Agent SDK, so it also works from a Slicer started from the Dock. It uses `claude -p` (Claude Code without the interactive session), so the calls run on the Claude Code subscription like the Opus baseline. Claude runs with no tools, MCP servers or user settings, in an empty temporary folder, so it can't read the repo (the checks, or the validation and test prompts) and only sees what the prompt contains. `ANTHROPIC_API_KEY` is removed from its environment, so a key in your shell is never billed. Switching to the API would only change this file. |
 
@@ -415,12 +429,12 @@ Every decision gets a ledger id, so only some ids have a folder.
 | File | Diagram box | What it does |
 |---|---|---|
 | `signals.py` | the local model fails | Reads one attempt's chat log and record and returns numbers only: calls, Python calls, errors, error kinds (unknown API, syntax, file, other), the longest error streak, `dir()` lookups, whether the last call worked, timeout, time and output tokens. It never sees whether the attempt passed. |
-| `calibrate.py` | — | Computes the signals for every attempt below the given folders, labels each one (passed → ok; failed on an uncovered task → escalate; other failures → suspect) and prints the signals' medians per label and per model. `python pipeline/step4-autoskill/calibrate.py --runs results/part2 --uncovered 16,26,35 --out results/part4/calibration` |
+| `calibrate.py` | — | Computes the signals for every attempt below the given folders, labels each one (passed → ok; failed on an uncovered task → escalate; other failures → suspect) and prints the signals' medians per label and per model. `uv run python pipeline/step4-autoskill/calibrate.py --runs results/part2 --uncovered 16,26,35 --out results/part4/calibration` |
 | `detector.py` | is it a failure, is it worth escalating | `failed(signals)` says whether an attempt failed. `should_escalate` then checks, in order: the model's profile (its pass rate with the library, at least 20%), a similar request escalated before, 3 failed verifications in a row for the model, and the daily budget of 50 frontier calls. The thresholds are constants at the top of the file. |
 | `ledger.py` | — | Reads and writes `escalations.jsonl`. Every decision gets an id (`esc-0001`, …) and is updated in place as the escalation goes on. An escalation that ended as `infra` doesn't block a retry of similar requests. A lock file (on macOS, Linux and Windows) lets live mode's two processes write it safely. |
 | `escalate.py` | the frontier model solves it, writes a skill, verify, add to library | The escalation of one ledger entry. `judge_run` grades each run's attempts with the judge (timeouts fail without a Claude call) and writes them to the run's `judge.jsonl`, with the check's result kept as `checks_passed`. Writes the result (`not_needed`, `frontier_failed`, `skill_rejected`, `accepted`, `not_verified`, `infra`, …) into the ledger, and saves an accepted skill into `library/`. Reuses the Step 1 and 2 code: the refine reply format, the rewrite and `lint.py` (which accepts escalation ids as `sources`). Lint blocks a new skill with an existing name; a new skill that only overlaps an existing one is avoided by the prompt alone (Claude sees the whole library and is told to update instead). Benchmark mode (`escalate`) and live mode (`escalate_live`) share the skill-writing and verification part (`skill_loop`). |
 | `watcher.py` | the user's request, the "Wrong result" button | Runs inside the user's Slicer. It snapshots the scene before each request, logs every finished turn with the detector's decision (`"mode": "live"`), and shows "Wrong result", "Retry with a Frontier Model?" and a status line. It does the Opus redo, writes `job.json`, and starts the job process with the first job. That process's local runs only start after 2 minutes without a Slicey prompt. Unfinished jobs are queued again at the next start. |
-| `live.py` | — | `python pipeline/step4-autoskill/live.py start\|stop`: starts or stops the watcher in the open Slicer through its Web Server (`--slicer_url`, default port 2016). |
+| `live.py` | — | `uv run python pipeline/step4-autoskill/live.py start\|stop`: starts or stops the watcher in the open Slicer through its Web Server (`--slicer_url`, default port 2016). |
 | `live_worker.py` | verify, add to library | The job process, started by the watcher with Slicer's own Python. It takes jobs and pause/go messages on stdin, sends progress and results back on stdout (one JSON object per line), and runs `escalate_live` with a hidden second Slicer. It quits at once when the watcher goes away; an interrupted job keeps no outcome and is redone. |
 | `background_slicer.py` | — | The hidden second Slicer's startup script. Temporary settings (the user's are never touched), Slicey set up from the user's server and models, a Web Server with exec only on `127.0.0.1`, and it exits when the job process is gone. |
 | `scene_text.py` | — | Run inside Slicer (by the worker and the watcher). Returns the scene's XML without saving a file, plus what the XML lacks: volume sizes and value ranges, each segment's voxels, volume, centre, color and face-connected component sizes (so the judge can check island removal), a segmentation's representations, markup points in RAS, table rows, and the files in `outputs/` (small text files with their content). Given the request, it also adds "Input files": the same facts for each file the request names, read from disk into a separate scene, as the state before the request (e.g. which islands an edit should have removed). |
@@ -449,21 +463,21 @@ Only new runs use the other modes, so no earlier result changes. They're still b
 **1. Summarise the failures of each baseline run.** This writes `failure_summary.json` into the run folder:
 
 ```bash
-python pipeline/failure_summary.py --run_id qwen3-5-4b_2026-11-26T23-28-28
-python pipeline/failure_summary.py --run_id "Opus 5.5_2026-11-29T12-34-07"   # the reference run too
+uv run python pipeline/failure_summary.py --run_id qwen3-5-4b_2026-11-26T23-28-28
+uv run python pipeline/failure_summary.py --run_id "Opus 5.5_2026-11-29T12-34-07"   # the reference run too
 ```
 
 **2. Check the prompts without calling Claude.** `--dry_run` writes one filled-in prompt per category to `results/build_dry_run/`:
 
 ```bash
-python pipeline/build.py --run_ids <local runs...> --reference_run "Opus 5.5_2026-11-29T12-34-07" --dry_run
+uv run python pipeline/build.py --run_ids <local runs...> --reference_run "Opus 5.5_2026-11-29T12-34-07" --dry_run
 ```
 
 **3. Build: `load` first, then the other categories.**
 
 ```bash
-python pipeline/build.py --run_ids <local runs...> --reference_run "Opus 5.5_2026-11-29T12-34-07" --categories load
-python pipeline/build.py --run_ids <local runs...> --reference_run "Opus 5.5_2026-11-29T12-34-07" --categories export measure segment view
+uv run python pipeline/build.py --run_ids <local runs...> --reference_run "Opus 5.5_2026-11-29T12-34-07" --categories load
+uv run python pipeline/build.py --run_ids <local runs...> --reference_run "Opus 5.5_2026-11-29T12-34-07" --categories export measure segment view
 ```
 
 `<local runs...>` are the run folder names of the local models, separated by spaces. Each category takes two Claude calls (draft and rewrite), plus two more per extra round, and each call sees the skills already in the library, so it doesn't write them again. Almost every task starts by loading data, and in the baselines most tasks failed at that step. If another category ran before `load`, it would write its own loading skill under a different name. Lint only rejects a duplicate with the same file name, so the library would end up with several overlapping loading skills. Running `load` first means the loading skills are written from the loading evidence, and every later category sees them.
@@ -522,8 +536,8 @@ Round 4 is the first round under the new setup, so round 1's runs were redone wi
 **1. Run each condition**, one run per model, on the test split. A run is written to the top of `results/`; check it, then move it into its condition's folder:
 
 ```bash
-python runner/run_benchmark.py --model qwen3-5-4b --split test --repeats 3 --skills skills/library_version/skills-final
-python runner/run_benchmark.py --model qwen3-5-4b --split test --repeats 3
+uv run python runner/run_benchmark.py --model qwen3-5-4b --split test --repeats 3 --skills skills/library_version/skills-final
+uv run python runner/run_benchmark.py --model qwen3-5-4b --split test --repeats 3
 mv results/qwen3-5-4b_<timestamp> results/part3/final_skills/test_runs/
 ```
 
@@ -532,7 +546,7 @@ The first command is the `final_skills` condition, the second (no `--skills`) is
 **2. Score and compare.** `evaluate.py` only reads finished runs, so it needs neither Slicer nor LM Studio:
 
 ```bash
-python pipeline/step3-eval/evaluate.py \
+uv run python pipeline/step3-eval/evaluate.py \
   --group no_skills    results/part3/no_skills/test_runs \
   --group final_skills results/part3/final_skills/test_runs \
   --compare final_skills:no_skills --out results/part3/report
@@ -551,8 +565,8 @@ Never start these while a benchmark runs: they share Slicer and `outputs/`, and 
 **1. Check the detector on finished runs (no Slicer, LM Studio or Claude).** `detector.py` prints how many failures `failed()` catches (recall) and how many of its alarms are real (precision):
 
 ```bash
-python pipeline/step4-autoskill/detector.py results/part2
-python pipeline/step4-autoskill/calibrate.py --runs results/part2 --uncovered 16,26,35 --out results/part4/calibration
+uv run python pipeline/step4-autoskill/detector.py results/part2
+uv run python pipeline/step4-autoskill/calibrate.py --runs results/part2 --uncovered 16,26,35 --out results/part4/calibration
 ```
 
 To tune it, change the constants at the top of `detector.py` (`ERROR_LIMIT`, `MIN_PASS_RATE`, …) and run both again. On all Step 2 runs (1,603 attempts, round 5 included), `failed()` catches 90% of failures with 98% precision.
@@ -560,8 +574,8 @@ To tune it, change the constants at the top of `detector.py` (`ERROR_LIMIT`, `MI
 **2. Check the judge on saved scenes.** Needs no LM Studio, but each set makes 40 Claude (Sonnet) calls, about 5 minutes. The first run of a set picks its scenes and rebuilds their scene texts in a separate headless Slicer (your open Slicer isn't touched); later runs reuse both and only ask the judge again:
 
 ```bash
-python pipeline/step4-autoskill/tune_judge.py tune    # odd task ids: rerun after each edit of judge.md
-python pipeline/step4-autoskill/tune_judge.py final   # even task ids: run once, at the end
+uv run python pipeline/step4-autoskill/tune_judge.py tune    # odd task ids: rerun after each edit of judge.md
+uv run python pipeline/step4-autoskill/tune_judge.py final   # even task ids: run once, at the end
 ```
 
 It prints every disagreement with the judge's reason, then the counts (agree, false pass, false fail, no verdict). False passes matter most.
@@ -569,7 +583,7 @@ It prints every disagreement with the judge's reason, then the counts (agree, fa
 **3. Run new tasks.** The tasks only need a prompt in `tasks/task_prompts.md`. Slicer with Slicey and LM Studio's server must be running, as for a benchmark, and Claude Code must be logged in (the Opus run goes through Slicey's Claude backend, the judge and the skill writing through `claude -p`):
 
 ```bash
-python pipeline/step4-autoskill/run_tasks.py --model qwen3-5-4b --tasks 51 52 53
+uv run python pipeline/step4-autoskill/run_tasks.py --model qwen3-5-4b --tasks 51 52 53
 ```
 
 `--profiles` sets the runs the model profiles come from (default: `results/part3/final_skills/test_runs`), and `--ledger` sets another ledger file, e.g. for a trial. It prints one line per task and a total, e.g. `3 tasks: 1 ok, 0 skip, 2 escalated (frontier calls 2, accepted 1)`. An escalation takes about 20–40 minutes.
@@ -579,8 +593,8 @@ python pipeline/step4-autoskill/run_tasks.py --model qwen3-5-4b --tasks 51 52 53
 **5. Live mode.** Needs the same as step 3, plus Slicer's Web Server module running with exec on in the Slicer you work in. Stop the watcher before running a benchmark in that Slicer, or it treats the benchmark's tasks as your requests. Start it once per Slicer session:
 
 ```bash
-python pipeline/step4-autoskill/live.py start
-python pipeline/step4-autoskill/live.py stop
+uv run python pipeline/step4-autoskill/live.py start
+uv run python pipeline/step4-autoskill/live.py stop
 ```
 
 - **Start a new chat** after `start`; the library goes in at its first message (the status line says when it waits for one).

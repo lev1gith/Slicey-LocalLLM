@@ -1,0 +1,9 @@
+# The Python environment for the scripts started from a terminal (runner/, pipeline/), managed with uv.
+# Code that runs inside Slicer (slicer_worker.py, watcher.py, live_worker.py, checks/) uses Slicer's own
+# Python and packages, not this environment.
+[project]
+name = "slicey-localllm"
+version = "0.1.0"
+description = "Benchmark and skills library for local language models that drive 3D Slicer through Slicey"
+requires-python = ">=3.9"
+dependencies = ["requests"]
