@@ -26,6 +26,9 @@ python3 pipeline/step4-autoskill/slicey_user.py status             # the watcher
 python3 pipeline/step4-autoskill/slicey_user.py pause <seconds>    # step away from the computer
 ```
 
+Give every Bash call a `timeout` of 600000 (10 minutes): replies and pauses often take longer than the default
+2 minutes. Run one command at a time, never in the background.
+
 `say` prints Slicey's reply and a short summary of the scene. Read both, like a person reading the chat and
 glancing at the views.
 
