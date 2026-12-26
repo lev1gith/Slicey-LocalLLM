@@ -115,7 +115,7 @@ def scene_summary():
             if display is not None and display.IsA("vtkMRMLScalarVolumeDisplayNode"):
                 line += f", window {display.GetWindow():.0f}, level {display.GetLevel():.0f}"
             elif display is not None and not node.IsA("vtkMRMLVolumeNode"):
-                line += "" if display.GetVisibility() else ", hidden"
+                line += "" if display.GetVisibility() and display.GetOpacity() > 0 else ", hidden"
                 if not node.IsA("vtkMRMLSegmentationNode"):
                     line += f", color {rounded(display.GetColor())}"
             lines.append(line)
@@ -129,11 +129,16 @@ def scene_summary():
     if not lines:
         lines.append("(no data in the scene)")
 
-    for view in slicer.util.getNodesByClass("vtkMRMLSliceCompositeNode"):
-        layers = [(layer, slicer.mrmlScene.GetNodeByID(node_id)) for layer, node_id in
-                  (("background", view.GetBackgroundVolumeID()), ("foreground", view.GetForegroundVolumeID()),
-                   ("label", view.GetLabelVolumeID())) if node_id]
-        shown = ", ".join(f"{layer} {node.GetName()!r}" for layer, node in layers if node is not None)
+    for view in slicer.util.getNodesByClass("vtkMRMLSliceNode"):
+        if not view.IsMappedInLayout():   # not on screen
+            continue
+        composite = slicer.vtkMRMLSliceLogic.GetSliceCompositeNode(view)
+        layers = [(layer, slicer.mrmlScene.GetNodeByID(node_id), opacity) for layer, node_id, opacity in
+                  (("background", composite.GetBackgroundVolumeID(), 1),
+                   ("foreground", composite.GetForegroundVolumeID(), composite.GetForegroundOpacity()),
+                   ("label", composite.GetLabelVolumeID(), composite.GetLabelOpacity())) if node_id]
+        shown = ", ".join(f"{layer} {node.GetName()!r}" + ("" if opacity == 1 else f" (opacity {opacity:.2g})")
+                          for layer, node, opacity in layers if node is not None)
         if shown:
             lines.append(f"{view.GetLayoutName()} view: {shown}")
     for display in slicer.util.getNodesByClass("vtkMRMLVolumeRenderingDisplayNode"):
