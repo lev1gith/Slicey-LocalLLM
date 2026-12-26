@@ -604,3 +604,10 @@ uv run python pipeline/step4-autoskill/live.py stop
 - The skill check then waits until you haven't sent a Slicey prompt for 2 minutes. Other work in Slicer is fine meanwhile. It takes about 10–25 minutes and shows its steps in the status line, e.g. "testing the local model with the skill …, try 2 of 3 running".
 - Results go to the ledger (`"mode": "live"`) and `results/part4/live/esc-NNNN/`. Problems are logged in `results/part4/live/live_worker.log`.
 - Closing Slicer also stops the watcher; an unfinished skill check starts over at the next `start`.
+
+**Simulated user.** The `slicer-researcher` agent can play a user in live mode. Start the watcher, open an empty scene, then ask Claude Code, e.g. "Use the slicer-researcher agent for about 5 messages. Persona: radiologist reading a CT."
+
+- It works in your open Slicer, so leave that Slicer and LM Studio alone meanwhile.
+- It's real live mode: retries call Opus, and a verified skill is added to the library. For a chat-only test, add "don't press wrong or retry".
+- Every step is logged in `results/part4/live/user_sessions/<date>.jsonl`.
+- To stop, tell Claude to stop the agent, then press Stop in Slicey if a reply is still running.
