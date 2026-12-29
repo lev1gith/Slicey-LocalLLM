@@ -84,14 +84,16 @@ def render(skills):
     return instruction
 
 
-# writes one skill as <folder>/<name>.md (header: description, category, sources; then the body) and
+# writes one skill as <folder>/<name>.md (header: description, category, sources, and "always: true"
+# for a skill that goes into every prompt; then the body) and
 # returns the path. folder: skills/library by default, or e.g. a candidate library in Step 4
 def save_skill(skill, folder=SKILLS_PATH):
     folder = Path(folder)
     path = folder / f"{skill['name']}.md"
     folder.mkdir(parents=True, exist_ok=True)
     sources = ", ".join(skill['sources'])
-    skill_text = f"---\ndescription: {skill['description']}\ncategory: {skill['category']}\nsources: {sources}\n---\n{skill['body']}\n"
+    always = "always: true\n" if str(skill.get("always", "")).lower() == "true" else ""
+    skill_text = f"---\ndescription: {skill['description']}\ncategory: {skill['category']}\n{always}sources: {sources}\n---\n{skill['body']}\n"
     path.write_text(skill_text, encoding="utf-8")
     return path
 

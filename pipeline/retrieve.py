@@ -10,7 +10,9 @@ STOP_WORDS = {"the", "a", "an", "and", "or", "to", "of", "in", "as", "it", "its"
 K1 = 1.5  # repeats of a word add less and less
 # general skills every task needs but whose words rarely match a request, so BM25 almost never picks them
 # (train, 2026-12-22: needed by 13, 5 and 3 tasks, picked 0, 0-1 and 0 times). Put in first in every mode,
-# bench and live; they count against the budget
+# bench and live; they count against the budget.
+# A skill file marks itself as one of these with "always: true" in its header; this list is only used
+# for a library where no file has that line
 DEFAULT_SKILLS = ["python_call_hygiene", "act_in_slicer_not_in_text", "discover_slicer_api"]
 B = 0.75  # long skills are scaled down
 
@@ -59,7 +61,7 @@ def bm25_scores(skills, prompt):
 # builds the skills part of the system prompt for one task; returns (text, names of the skills put in whole)
 # full: the whole library; bm25: the best-matching skills up to budget;
 # index: only the index, the model opens skills itself; hybrid: bm25 skills plus the index of the rest.
-# Every mode starts with DEFAULT_SKILLS
+# Every mode starts with the default skills (see default_names)
 def skills_prompt(skills, mode, task_prompt, budget, folder):
     if mode == "full":
         given = defaults_first(skills, skills)
@@ -76,9 +78,16 @@ def skills_prompt(skills, mode, task_prompt, budget, folder):
     return "\n\n".join(p for p in parts if p), list(given)
 
 
+# names of the skills that go into every prompt: the ones with "always: true" in their header,
+# or for a library without any such header the ones in DEFAULT_SKILLS
+def default_names(skills):
+    marked = [name for name, s in skills.items() if str(s.get("always", "")).lower() == "true"]
+    return marked or [name for name in DEFAULT_SKILLS if name in skills]
+
+
 # the default skills that are in the library, then the chosen ones in library order
 def defaults_first(skills, chosen):
-    first = {name: skills[name] for name in DEFAULT_SKILLS if name in skills}
+    first = {name: skills[name] for name in default_names(skills)}
     return {**first, **{name: s for name, s in skills.items() if name in chosen and name not in first}}
 
 
@@ -88,7 +97,7 @@ def select_skills(skills, prompt, budget_chars):
         return defaults_first(skills, skills)
     if not skills:
         return {}
-    chosen_skills = [name for name in DEFAULT_SKILLS if name in skills]
+    chosen_skills = default_names(skills)
     used = sum(skill_chars(skills[name]) for name in chosen_skills)
     scores = bm25_scores(skills, prompt)
     for name in sorted(scores, key=scores.get, reverse=True):
