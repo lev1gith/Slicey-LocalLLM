@@ -102,6 +102,7 @@ class Watcher:
         self.skills_given = []    # the skills in skills_text
         self.applied_text = None  # the instructions Slicey has now; differs from skills_text until it's safe to set
         self.chat_skills = []     # the skills the current chat has had: the start ones plus later additions
+        self.picked_chat = None   # log path of the chat whose chat_skills bm25 or hybrid picked
         self.chat_chars = 0       # characters of skills text the current chat has had, for the context warning
         settings = slicer.app.userSettings()
         self.mode = settings.value(MODE_KEY, "full")
@@ -149,18 +150,19 @@ class Watcher:
         self.resume_jobs()
 
     # the user's own instructions with the skills for the current mode after them; bm25 and hybrid pick by
-    # the request, and without one (at start, after a mode change) only the default skills go in.
+    # the request, and without one (at start, after a mode change) only the default skills go in. With keep
+    # (names of skills) they put in exactly those and the defaults.
     # Returns (text, names of the skills put in whole, characters of the skills part)
-    def library_text(self, request=""):
+    def library_text(self, request="", keep=()):
         skills, given = "", []
         if self.mode != "off":
             budget = None
             if self.mode in ("bm25", "hybrid"):
-                budget = self.budget if request else 0
+                budget = self.budget if request and not keep else 0
             library = load_library(SKILLS_PATH)
             self.library_size = len(library)
             self.default_skills = default_names(library)
-            skills, given = skills_prompt(library, self.mode, request, budget, str(SKILLS_PATH))
+            skills, given = skills_prompt(library, self.mode, request, budget, str(SKILLS_PATH), keep)
         text = "\n\n".join(part for part in (self.own_text, skills) if part)
         return text, given, len(skills)
 
@@ -168,10 +170,11 @@ class Watcher:
     # whole changed context (the library, ~50k characters) in front of the next message; without an agent
     # session (a new chat, or the claude-api backend, which rebuilds its prompt every turn) it reads it
     # into the system prompt instead. Called again at every request, so it lands at the next new chat;
-    # the chat then starts over with skills_given
-    def apply_instructions(self):
+    # the chat then starts over with skills_given. new_session: this message starts a new session even if
+    # one is still open (see starts_new_session)
+    def apply_instructions(self, new_session=False):
         from SliceyLib import Settings
-        if self.logic._agentSession is not None:
+        if self.logic._agentSession is not None and not new_session:
             return self.applied_text == self.skills_text
         if self.applied_text != self.skills_text:
             Settings.setCustomSystemPromptText(self.skills_text)
@@ -180,6 +183,18 @@ class Watcher:
         self.chat_skills, self.chat_chars = list(self.skills_given), self.skills_chars
         self.show_skills()
         return True
+
+    # true if Slicey starts a new agent session for the message being sent: none is open, or a setting changed
+    # since the open one started. After a redo that one is still the frontier model's.
+    # shortcut: compares only the settings both Slicey versions have; the newer one also starts a session
+    # when its own skills (Settings, Skills) change, add that if those are used next to the watcher
+    def starts_new_session(self):
+        from SliceyLib import Settings
+        if self.logic._agentSession is None:
+            return True
+        backend = Settings.getBackend()
+        now = (backend, Settings.getBackendModel(backend), Settings.getEffort(), Settings.getPastChatsAccess())
+        return tuple(self.logic._agentConfig[:4]) != now
 
     # index and hybrid let the model open skill files, so the skills folder is in Slicey's shared folders,
     # read-only; other modes take it out. Only called without an open chat: a changed folder list in an
@@ -192,23 +207,26 @@ class Watcher:
         if folders != Settings.getSharedFolders():
             Settings.setSharedFolders(folders)
 
-    # bm25/hybrid in an open chat: skills this message matches that the chat doesn't have yet go into the
-    # instructions alone, so Slicey pastes only them in front of the message (the earlier skills stay in the
-    # chat). Nothing new, nothing changes and nothing is pasted
-    def add_skills(self, request):
-        from SliceyLib import Settings
+    # bm25/hybrid in the middle of a chat: the skills this message matches that the chat doesn't have yet
+    def new_matches(self, request):
         skills = load_library(SKILLS_PATH)
         self.library_size = len(skills)
         self.default_skills = default_names(skills)
         scores = bm25_scores(skills, request)
         best = max(scores.values(), default=0)
         if best <= 0:
-            return
+            return {}
         # this message's own picks without the defaults (the chat has them), so the budget is for matching skills
         # only and the same message always gives the same picks; the chat's earlier skills are left out after
         pool = {name: s for name, s in skills.items() if name not in self.default_skills}
-        new = {name: skills[name] for name in select_skills(pool, request, self.budget)
-               if name not in self.chat_skills and scores.get(name, 0) >= ADD_MIN_SHARE * best}
+        return {name: skills[name] for name in select_skills(pool, request, self.budget)
+                if name not in self.chat_skills and scores.get(name, 0) >= ADD_MIN_SHARE * best}
+
+    # bm25/hybrid in an open session: new matches go into the instructions alone, so Slicey pastes only them in
+    # front of the message (the earlier skills stay in the chat). Nothing new, nothing changes and nothing is pasted
+    def add_skills(self, request):
+        from SliceyLib import Settings
+        new = self.new_matches(request)
         if not new:
             return
         added = render(new)
@@ -330,12 +348,17 @@ class Watcher:
         self.idle_timer.stop()
         self.send_worker({"cmd": "pause"})
         request = self.logic.messages[-1]["content"]
-        # runs before Slicey opens the chat's agent session, so a new chat gets the skills for its first
-        # message; in an open chat, bm25/hybrid may add skills this message needs
-        if self.logic._agentSession is None:
-            self.skills_text, self.skills_given, self.skills_chars = self.library_text(request)
-            self.apply_instructions()
-        elif self.mode in ("bm25", "hybrid"):
+        # runs before Slicey opens the agent session, so a new chat gets the skills for its first message. A new
+        # session in the middle of a chat (after a redo or a model change) knows none of the chat's skills, so it
+        # gets them again with this message's new ones. In an open session, bm25/hybrid may add skills
+        picks = self.mode in ("bm25", "hybrid")
+        if self.starts_new_session():
+            chat = self.logic.chatLogPath
+            keep = [*self.chat_skills, *self.new_matches(request)] if picks and chat and chat == self.picked_chat else []
+            self.skills_text, self.skills_given, self.skills_chars = self.library_text(request, keep)
+            self.apply_instructions(new_session=True)
+            self.picked_chat = chat if picks else None
+        elif picks:
             self.add_skills(request)
         self.wrong_button.enabled = False
         if self.pending:   # a new request while the ask row is open counts as Dismiss

@@ -63,14 +63,16 @@ def bm25_scores(skills, prompt):
 # builds the skills part of the system prompt for one task; returns (text, names of the skills put in whole)
 # full: the whole library; bm25: the best-matching skills up to budget;
 # index: only the index, the model opens skills itself; hybrid: bm25 skills plus the index of the rest.
-# Every mode starts with the default skills (see default_names)
-def skills_prompt(skills, mode, task_prompt, budget, folder):
+# Every mode starts with the default skills (see default_names). keep: names of skills that bm25 and hybrid
+# also put in whole, whatever the budget
+def skills_prompt(skills, mode, task_prompt, budget, folder, keep=()):
     if mode == "full":
         given = defaults_first(skills, skills)
     elif mode == "index":
         given = defaults_first(skills, {})
     elif mode in ("bm25", "hybrid"):
         given = select_skills(skills, task_prompt, budget)
+        given.update({name: skills[name] for name in keep if name in skills})
     else:
         raise ValueError(f"Error unknown skill loading mode: {mode}")
 

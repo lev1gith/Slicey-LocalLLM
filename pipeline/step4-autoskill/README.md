@@ -107,7 +107,7 @@ sequenceDiagram
 What differs from benchmark mode:
 - **The decision is yours.** When the detector sees a failure, the panel asks "Retry with a Frontier Model?" with the buttons **Retry with Opus** and **Dismiss**. Sending another message counts as Dismiss. **Wrong results from model** skips the "did it fail?" question and the asking, but the other checks still apply; if one says no, the status line gives the reason.
 - **Opus is always called**, even if the before runs then show that no skill was needed.
-- **Your model and the chat's starting skills come back** after the redo. Your scene from before it is kept as `local_result.mrb`.
+- **Your model and the chat's skills come back** with your next message after the redo. Your scene from before it is kept as `local_result.mrb`.
 - **Waiting.** Each batch of local runs waits until Slicey has been idle for 2 minutes, so it rarely shares LM Studio with you. A batch that has started finishes first. The Claude steps don't wait.
 - **Time limit.** A background run gets twice the time your own request took, between 150 and 600 seconds.
 - **Requests in the middle of a chat** ("now the left one") get the earlier chat in front for the background runs, the judge and the skill writer: Slicey's own format, without tool results, last 8,000 characters. Skills are still picked by the request alone.
