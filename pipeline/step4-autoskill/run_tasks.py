@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # pipeline/, f
 from lint import load_prompts
 from metrics import split_infra, load_run
 from signals import chat_signals
-from escalate import run_task, escalate
+from escalate import run_task, escalate, SKILLS_MODE, SKILLS_BUDGET
 from detector import load_profiles, should_escalate
 from ledger import load_ledger, append, LEDGER_FILE
 from library import SKILLS_PATH
@@ -34,8 +34,9 @@ def attempt_signals(run_dir):
 # one request: a single run with the library, the detector's decision, a ledger line, and the
 # escalation if the detector asks for it. Returns the final ledger entry, None for an infra error.
 # passed (the check) is logged but not used for the decision, so the ledger shows how good the detector was
-def handle_task(model, task_id, request, profiles, ledger_file):
-    run = run_task(model, ["--tasks", task_id], 1, SKILLS_PATH, RESULTS_DIR / "part4" / "requests")
+def handle_task(model, task_id, request, profiles, ledger_file, mode, budget):
+    run = run_task(model, ["--tasks", task_id], 1, SKILLS_PATH, RESULTS_DIR / "part4" / "requests",
+                   skills_mode=mode, skills_budget=budget)
 
     result = attempt_signals(run)
     if result is None:
@@ -54,6 +55,8 @@ def handle_task(model, task_id, request, profiles, ledger_file):
                     "reason": reason,
                     "passed": record["passed"],
                     "run": str(run.relative_to(ROOT)),
+                    "skills_mode": mode,
+                    "skills_budget": budget,
                     "signals": signals}, ledger_file)
 
     if decision == "escalate":
@@ -63,7 +66,7 @@ def handle_task(model, task_id, request, profiles, ledger_file):
 
 # sends each task to the model once (handle_task) and prints what happened to each; returns the entries
 # (None for a task skipped as infra). Unknown task ids stop it before any run.
-def main(model, task_ids, profile_folders, ledger_file=LEDGER_FILE):
+def main(model, task_ids, profile_folders, ledger_file=LEDGER_FILE, mode=SKILLS_MODE, budget=SKILLS_BUDGET):
     prompts = {t["id"]: t["prompt"] for t in load_prompts()}
     unknown = [t for t in task_ids if t not in prompts]
     if unknown:
@@ -73,7 +76,8 @@ def main(model, task_ids, profile_folders, ledger_file=LEDGER_FILE):
     if not profiles:
         print(f"no model profiles found in {[str(f) for f in profile_folders]}: every model counts as trusted")
 
-    entries = [handle_task(model, task_id, prompts[task_id], profiles, ledger_file) for task_id in task_ids]
+    entries = [handle_task(model, task_id, prompts[task_id], profiles, ledger_file, mode, budget)
+               for task_id in task_ids]
 
     print("\nsummary:")
     for task_id, entry in zip(task_ids, entries):
@@ -100,5 +104,10 @@ if __name__ == "__main__":
                         default=[RESULTS_DIR / "part3" / "final_skills" / "test_runs"],
                         help="run folders with the library, for each model's pass rate")
     parser.add_argument("--ledger", type=Path, default=LEDGER_FILE)
+    parser.add_argument("--skills_mode", choices=["full", "bm25", "index", "hybrid"], default=SKILLS_MODE,
+                        help="how the skills reach the local model (default: %(default)s)")
+    parser.add_argument("--skills_budget", type=int, default=SKILLS_BUDGET,
+                        help="max characters of whole skills, for bm25 and hybrid (default: %(default)s)")
     args = parser.parse_args()
-    main(args.model, [t.zfill(2) for t in args.tasks], args.profiles, args.ledger)
+    main(args.model, [t.zfill(2) for t in args.tasks], args.profiles, args.ledger, args.skills_mode,
+         args.skills_budget if args.skills_mode in ("bm25", "hybrid") else None)

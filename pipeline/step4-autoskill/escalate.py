@@ -15,6 +15,7 @@ from refine_round import find_runs
 from refine import parse_actions, lint_changes, rewrite_feedback
 from metrics import load_run, split_infra
 from library import load_library, render, save_skill, SKILLS_PATH
+from retrieve import select_skills
 from ledger import update, LEDGER_FILE
 from judge import judge, no_verdict
 
@@ -25,6 +26,13 @@ MAX_TRIES = 2                 # the first skill and one revision
 # live mode's time limit per background run: twice the local model's own turn in the user's chat, within these
 # bounds (seconds), so a long multi-step request isn't cut off at the benchmark's 150 s
 LIVE_TIMEOUT_S = (150, 600)
+# how the local runs get the skills when nothing else is chosen: skills/library is too long for "full"
+SKILLS_MODE, SKILLS_BUDGET = "hybrid", 12000
+# characters of whole skills the skill writer sees, best matches first (about 17,000 tokens); the other
+# skills are only listed. A library this small is shown in whole
+WRITER_SKILLS_CHARS = 60000
+# stands between the earlier chat and the request in a live request from the middle of a chat
+CONTINUES = "[The conversation continues:]\n"
 
 
 # runs one task with the benchmark runner and moves the new run folder into dest; returns its path.
@@ -117,6 +125,18 @@ def judge_run(run_dir, request):
     return records
 
 
+# the library for the skill writer: (the skills it sees in whole, the text for the prompt). It can only
+# update a skill it sees in whole; the others are listed, so it doesn't add a second one for the same thing
+def writer_skills(library, request):
+    request = request.split(CONTINUES)[-1].replace(str(TEST_FILES), "{TEST_FILES}")
+    shown = select_skills(library, request, WRITER_SKILLS_CHARS, max_rank=None)
+    rest = [f"- {name}: {skill['description']}" for name, skill in library.items() if name not in shown]
+    text = render(shown)
+    if rest:
+        text += "\n\n## Other skills, only listed (they can't be updated)\n" + "\n".join(rest)
+    return shown, text
+
+
 # one new or updated skill from the failed local chat and the frontier's chat: draft, generalization
 # rewrite, lint, with a redraft if lint rejects it. Returns the skill unsaved, or None.
 # revision: what went wrong in the "after" runs of the previous try, for the second try.
@@ -126,6 +146,7 @@ def write_skill(request, local_chat, frontier_chat, esc_id, build_dir, revision=
     build_dir = Path(build_dir)
     build_dir.mkdir(parents=True, exist_ok=True)
     library = load_library()
+    shown_skills, skills_text = writer_skills(library, request)
     categories = ", ".join(sorted({skill["category"] for skill in library.values()}))
     base = ((PROMPTS_DIR / "escalate_skill.md").read_text(encoding="utf-8")
             .replace("{CATEGORIES}", categories)
@@ -133,7 +154,7 @@ def write_skill(request, local_chat, frontier_chat, esc_id, build_dir, revision=
             .replace("{LOCAL_CHAT}", local_chat)
             .replace("{FRONTIER_CHAT}", frontier_chat)
             .replace("{REVISION_FEEDBACK}", revision)
-            .replace("{EXISTING_SKILLS}", render(library))
+            .replace("{EXISTING_SKILLS}", skills_text)
             .replace("{ESCALATION_ID}", esc_id))
     rewrite_template = REWRITE_TEMPLATE.read_text(encoding="utf-8")
 
@@ -142,7 +163,7 @@ def write_skill(request, local_chat, frontier_chat, esc_id, build_dir, revision=
     for round_no in range(1, MAX_ROUNDS + 1):
         label = f"{esc_id}_t{attempt}_r{round_no}"
         prompt = base.replace("{LINT_FEEDBACK}", feedback)
-        changes = parse_actions(call_claude(build_dir, f"{label}_skill", prompt), None, library)
+        changes = parse_actions(call_claude(build_dir, f"{label}_skill", prompt), None, shown_skills)
         # the prompt asks for exactly one change; keep the first add/update if it sent more
         edits = [c for c in changes if c["action"] != "remove"][:1]
         if not edits:
@@ -241,8 +262,8 @@ def skill_loop(request, local_chat, frontier_chat, esc_id, esc_dir, run, finish,
 
 
 # escalates one ledger entry the detector marked "escalate" (needs id, model, task_id, request):
-# before runs -> frontier redo -> skill -> after runs, with one revision. Writes the outcome to the
-# ledger and returns the entry. An accepted skill is saved into skills/library.
+# before runs -> frontier redo -> skill -> after runs, with one revision. The local runs get the skills in the
+# entry's skills_mode and skills_budget. Writes the outcome to the ledger and returns the entry. An accepted skill is saved into skills/library.
 def escalate(entry, ledger_file=LEDGER_FILE):
     esc_id, model, task_id = entry["id"], entry["model"], entry["task_id"]
     esc_dir = RESULTS_DIR / "part4" / esc_id
@@ -251,7 +272,8 @@ def escalate(entry, ledger_file=LEDGER_FILE):
         return update(esc_id, fields, ledger_file)
 
     def run(skills, dest):
-        return run_task(model, ["--tasks", task_id], REPEATS, skills, dest)
+        return run_task(model, ["--tasks", task_id], REPEATS, skills, dest,
+                        skills_mode=entry["skills_mode"], skills_budget=entry["skills_budget"])
 
     try:
         before = run(SKILLS_PATH, esc_dir / "before")
@@ -300,7 +322,7 @@ def escalate_live(job_file, slicer_url, progress=print, ledger_file=LEDGER_FILE,
     if job.get("earlier_chat"):
         earlier = (ROOT / job["earlier_chat"]).read_text(encoding="utf-8")
         request = (f"[Earlier part of this conversation (Slicey chat transcript):]\n{earlier}\n\n"
-                   f"[The conversation continues:]\n{request}")
+                   f"{CONTINUES}{request}")
 
     def finish(**fields):
         return update(esc_id, fields, ledger_file)
@@ -311,10 +333,11 @@ def escalate_live(job_file, slicer_url, progress=print, ledger_file=LEDGER_FILE,
                                       "start_scene": str(ROOT / job["snapshot"])}], ensure_ascii=False),
                          encoding="utf-8")
 
-    # the runs use the user's skills mode; "off" runs with the full library, since a skill check without
+    # the runs use the user's skills mode; "off" runs with the default mode, since a skill check without
     # skills can't tell whether the skill helps
-    mode = job.get("skills_mode", "full")
-    mode, budget = ("full", None) if mode == "off" else (mode, job.get("skills_budget"))
+    mode, budget = job.get("skills_mode", "full"), job.get("skills_budget")
+    if mode == "off":
+        mode, budget = SKILLS_MODE, SKILLS_BUDGET
     low, high = LIVE_TIMEOUT_S
     # an older job without the turn's time gets the runner's default
     timeout = min(high, max(low, round(2 * job["local_wall_s"]))) if job.get("local_wall_s") else None

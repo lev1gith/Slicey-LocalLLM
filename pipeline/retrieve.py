@@ -99,8 +99,9 @@ def defaults_first(skills, chosen):
     return {**first, **{name: s for name, s in skills.items() if name in chosen and name not in first}}
 
 
-# returns the default skills plus the best BM25 matches that fit the budget, defaults first
-def select_skills(skills, prompt, budget_chars):
+# returns the default skills plus the best BM25 matches that fit the budget, defaults first.
+# max_rank: how many of the best matches are candidates, None for all
+def select_skills(skills, prompt, budget_chars, max_rank=MAX_RANK):
     if budget_chars is None:
         return defaults_first(skills, skills)
     if not skills:
@@ -110,7 +111,7 @@ def select_skills(skills, prompt, budget_chars):
     scores = bm25_scores(skills, prompt)
     # only the few best matches are candidates: filling what is left of the budget with small skills
     # from far down the ranking gave the model recipes for other tasks, which it mixed into its script
-    ranked = [name for name in sorted(scores, key=scores.get, reverse=True) if name not in chosen_skills][:MAX_RANK]
+    ranked = [name for name in sorted(scores, key=scores.get, reverse=True) if name not in chosen_skills][:max_rank]
     for name in ranked:
         size = skill_chars(skills[name])
         if used + size <= budget_chars:       # fits: take it; too big: skip, a smaller one may still fit

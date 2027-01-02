@@ -19,7 +19,7 @@ sys.path.insert(0, str(STEP4_DIR.parent))   # pipeline/: build, library, retriev
 sys.path.insert(0, str(STEP4_DIR))          # step4-autoskill/: detector, escalate, ...
 from build import RESULTS_DIR, ROOT
 from escalate import FRONTIER_MODEL
-from retrieve import skills_prompt, select_skills, bm25_scores, DEFAULT_SKILLS
+from retrieve import skills_prompt, select_skills, bm25_scores, default_names, HYBRID_INDEX_SIZE
 from library import SKILLS_PATH, load_library, render
 from detector import load_profiles, should_escalate
 from signals import chat_signals
@@ -64,8 +64,8 @@ MODE_HELP = {
     "off": "Off: no skills, only your own instructions.",
     "full": "Full: every skill in the prompt, the default skills first. Simplest, but the longest prompt.",
     "index": "Index: the default skills + a list of all other skills; the model opens the ones it needs.",
-    "hybrid": "Hybrid: the default skills + the skills that best match your message (up to the budget) + a list "
-              "of the rest the model can open. Later messages add new matches.",
+    "hybrid": "Hybrid: the default skills + the skills that best match your message (up to the budget) + a short "
+              "list of the next best ones the model can open. Later messages add new matches.",
     "bm25": "BM25: the default skills + the skills that best match your message, up to the budget. "
             "Later messages add new matches.",
 }
@@ -111,6 +111,7 @@ class Watcher:
         self.budget = round(self.budget_tokens * CHARS_PER_TOKEN)   # characters, what retrieve uses
         self.skills_chars = 0     # characters of the skills part of skills_text
         self.library_size = 0     # skills in the library when it was last read, for the skills line
+        self.default_skills = []  # the library's default skills, also from when it was last read
         self.redoing = None       # the request the frontier model is redoing, see redo()
         self.user_model = None    # (backend, model id) to switch back to after a redo
         self.worker = None        # the job process (QProcess), started with the first job
@@ -158,6 +159,7 @@ class Watcher:
                 budget = self.budget if request else 0
             library = load_library(SKILLS_PATH)
             self.library_size = len(library)
+            self.default_skills = default_names(library)
             skills, given = skills_prompt(library, self.mode, request, budget, str(SKILLS_PATH))
         text = "\n\n".join(part for part in (self.own_text, skills) if part)
         return text, given, len(skills)
@@ -197,13 +199,14 @@ class Watcher:
         from SliceyLib import Settings
         skills = load_library(SKILLS_PATH)
         self.library_size = len(skills)
+        self.default_skills = default_names(skills)
         scores = bm25_scores(skills, request)
         best = max(scores.values(), default=0)
         if best <= 0:
             return
         # this message's own picks without the defaults (the chat has them), so the budget is for matching skills
         # only and the same message always gives the same picks; the chat's earlier skills are left out after
-        pool = {name: s for name, s in skills.items() if name not in DEFAULT_SKILLS}
+        pool = {name: s for name, s in skills.items() if name not in self.default_skills}
         new = {name: skills[name] for name in select_skills(pool, request, self.budget)
                if name not in self.chat_skills and scores.get(name, 0) >= ADD_MIN_SHARE * best}
         if not new:
@@ -222,7 +225,7 @@ class Watcher:
         if self.mode == "off":
             self.skills_label.text = "Skills (off): none, only your own instructions."
             return
-        matched = [name for name in self.chat_skills if name not in DEFAULT_SKILLS]
+        matched = [name for name in self.chat_skills if name not in self.default_skills]
         n_default = len(self.chat_skills) - len(matched)
         if self.mode == "full":
             what = f"all {len(self.chat_skills)} skills, the {n_default} default skills first"
@@ -231,7 +234,11 @@ class Watcher:
             if self.mode in ("bm25", "hybrid"):
                 parts.append(f"{len(matched)} matched skills")
             if self.mode in ("index", "hybrid"):
-                parts.append(f"a list of the other {self.library_size - len(self.chat_skills)} to open")
+                # the list is made with the chat's first message; skills added later don't change it
+                listed = self.library_size - len(self.skills_given)
+                if self.mode == "hybrid":
+                    listed = min(listed, HYBRID_INDEX_SIZE)
+                parts.append(f"a list of {listed} others to open")
             what = " + ".join(parts)
         tokens = self.chat_chars / CHARS_PER_TOKEN
         lines = [f"Skills ({self.mode}): {what} (~{tokens / 1000:.1f}k tokens)"]

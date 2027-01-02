@@ -121,6 +121,7 @@ def keep_draft_identity(rewritten, drafts):
             print(f"   rewrite returned an unknown skill {skill['name']!r}, dropped")
             continue
         skill["sources"] = draft["sources"]
+        skill["always"] = draft.get("always", "")
         kept.append(skill)
     return kept
 

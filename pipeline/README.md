@@ -37,7 +37,7 @@ More on most of them under [File details](#file-details).
 - **Evaluate the training chats.** The frontier model reads the local models' failed chats next to Opus's successful ones for the same tasks. It sees where the local models went wrong (made-up APIs, path typos, faked outputs) and how the task should be done. It doesn't see the check code.
 - **Draft skills** from those findings.
 - **Generalization rewrite.** The frontier model rewrites each draft so it describes the general technique, not the task it came from. For example, "threshold Bone 300–800 in Benchmark CT" becomes "create a segment from a threshold range with …".
-- **Leakage lint.** An automatic check that rejects any skill containing a fixture file name, node or segment name, or numeric value from the task prompts. It catches what the rewrite missed, and it runs after the rewrite because the rewrite could reintroduce such details. A rejected skill goes back to drafting.
+- **Leakage lint.** An automatic check that rejects any skill containing a fixture file name, node or segment name, or numeric value from the task prompts. The extended tasks (67–396) don't count: they're in no split, and names like `a` in their prompts would reject every skill. An update isn't blamed for problems the skill already had. It catches what the rewrite missed, and it runs after the rewrite because the rewrite could reintroduce such details. A rejected skill goes back to drafting.
 - The skills that pass make up **library v1**.
 
 ### Building the library
@@ -153,7 +153,7 @@ The whole library is long for small models: about 39,000 characters in `skills-f
 
 | Mode | What goes into the prompt |
 |---|---|
-| `full` (default) | the whole library; Steps 1–3 and Step 4's escalations use this |
+| `full` (default) | the whole library; Steps 1–3 use this. `skills-adv`, and so the current `skills/library/`, is too long for it |
 | `bm25` | the skills that best match the task prompt, whole. BM25 is a ranking by shared words. Limited to `--skills_budget` characters. The test-file path is replaced by `{TEST_FILES}` before matching, so the path's words don't count |
 | `index` | only an index: each skill's name and description. The skills folder is shared read-only, and the model opens the skills it needs with `read_text_file` |
 | `hybrid` | `bm25`'s skills whole, plus an index of the 12 next best matches (the whole rest, if the library has no more than that). A skill that's already in the prompt isn't listed again in the index. The index tells the model to follow the skills it was given first and to open another one only for a step they don't cover |

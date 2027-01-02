@@ -116,7 +116,7 @@ def ngrams(word_list, n=PHRASE_LEN):
     grams = {tuple(word_list[i:i + n]) for i in range(len(word_list) - n + 1)}
     return {g for g in grams if is_wording(g)}
 
-# all task prompts (not just train), parsed once and reused by every check
+# all task prompts (not just train), parsed once and reused
 @cache
 def load_prompts():
     runner_dir = str(Path(__file__).resolve().parent.parent / "runner")
@@ -125,15 +125,23 @@ def load_prompts():
     from run_benchmark import parse_md
     return parse_md(TASK_PROMPTS)
 
+# the extended task set: in no split and used to develop skills-adv, so there is nothing to keep out of a
+# skill, and its prompts use names like `A` and `to`, which would reject every skill
+EXTENDED_TASKS = range(67, 397)
+
+# the prompts a skill must not copy from: all except the extended set
+def protected_prompts():
+    return [task for task in load_prompts() if int(task["id"]) not in EXTENDED_TASKS]
+
 # {phrase: set of task ids whose prompt contains it}
 def prompt_phrases():
     phrases = {}
-    for task in load_prompts():
+    for task in protected_prompts():
         for gram in ngrams(words(task["prompt"])):
             phrases.setdefault(gram, set()).add(task["id"])
     return phrases
 
-# check that the skill doesn't copy PHRASE_LEN+ words in a row from any task prompt
+# check that the skill doesn't copy PHRASE_LEN+ words in a row from a protected prompt
 def check_copied_phrases(skill):
     phrases = prompt_phrases()
     problems = []
@@ -150,7 +158,7 @@ GENERIC_NAMES = {"sagittal", "bone", "air", "slicerlayoutfourupview"}
 # (paths and extensions are left to check_file_names)
 def prompt_names():
     names = {}
-    for task in load_prompts():
+    for task in protected_prompts():
         for name in re.findall(r"`([^`]+)`", task["prompt"]):
             if "{TEST_FILES}" in name or "/" in name or name.startswith("."):
                 continue
@@ -187,7 +195,7 @@ def numbers(text):
 # {number: set of task ids} for the distinctive numbers in prompts (thresholds, sizes, coordinates)
 def prompt_numbers():
     nums = {}
-    for task in load_prompts():
+    for task in protected_prompts():
         for value in numbers(task["prompt"]):
             nums.setdefault(value, set()).add(task["id"])
     return nums

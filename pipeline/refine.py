@@ -55,7 +55,7 @@ SKILL_FIELDS = ("description", "sources", "reason", "body")   # needed by update
 
 # Claude's reply (a JSON list of changes) -> checked change dicts; anything malformed
 # is skipped with a message. update/remove must name an existing skill, add a new one.
-# An update keeps the skill's own category and merges its sources with the new ones.
+# An update keeps the skill's own category and "always" mark, and merges its sources with the new ones.
 # category None: an add takes the category from the reply (Step 4 escalations)
 def parse_actions(reply, category, library):
     text = reply.strip()
@@ -122,6 +122,7 @@ def parse_actions(reply, category, library):
             "description": " ".join(str(item["description"]).split()),  # one line, for the header
             "category": skill_category,
             "sources": sources,
+            "always": library[name].get("always", "") if action == "update" else "",
             "reason": " ".join(str(item["reason"]).split()),
             "body": str(item["body"]).strip(),
         })
@@ -196,13 +197,19 @@ def refine_category(category, evidence, refine_template, rewrite_template, build
 
 
 # lint each changed skill; "already exists" is only a problem for an add,
-# since an update is meant to replace the existing file
+# since an update is meant to replace the existing file. An update isn't blamed for problems the skill
+# already had: the skills of skills-adv weren't made with lint, and nearly all have some
 def lint_changes(skills):
+    library = load_library()
     passed, failed = [], []
     for skill in skills:
         problems = lint_skill(skill)
-        if skill["action"] == "add" and (SKILLS_PATH / f"{skill['name']}.md").exists():
-            problems.append("a skill with this name already exists in the library")
+        if skill["name"] in library:
+            if skill["action"] == "add":
+                problems.append("a skill with this name already exists in the library")
+            else:
+                known = lint_skill(library[skill["name"]])
+                problems = [p for p in problems if p not in known]
         if problems:
             failed.append((skill, problems))
         else:

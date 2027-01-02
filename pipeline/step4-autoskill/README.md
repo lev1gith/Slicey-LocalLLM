@@ -55,7 +55,7 @@ flowchart TD
    - the day's 50 frontier calls are used up. This isn't the *skills budget*, which limits how much skill text goes into the prompt.
 3. **Before runs.** They show whether the failure was just chance.
 4. **Opus** works without the library, so the skill is written from a clean solution.
-5. **Write a skill.** Claude gets the request, a failed local chat, Opus's chat and the library, and adds or updates exactly one skill. It goes through the generalization rewrite and the lint of [Step 1](../README.md#step-1-initial-library-build). A draft that fails lint is rewritten once.
+5. **Write a skill.** Claude gets the request, a failed local chat, Opus's chat and the library, and adds or updates exactly one skill. Of a long library it sees only the best matches in whole (up to 60,000 characters) and the names and descriptions of the rest, which it can't update. It goes through the generalization rewrite and the lint of [Step 1](../README.md#step-1-initial-library-build). A draft that fails lint is rewritten once.
 6. **After runs.** Opus passing isn't enough: a small model has to be able to use the skill. They use a copy of the library, so `skills/library/` only changes when the skill is accepted. If they fail, Claude revises the skill once, with the judge's reasons and a failed chat.
 
 **The judge** grades Opus's run and every before and after run. It's a separate Claude call (Sonnet, no tools) that gets the request and a text description of the final scene. It never sees the chat of the attempt, so it judges what the model did, not what it said.
@@ -115,20 +115,20 @@ What differs from benchmark mode:
 
 ### How skills reach the model
 
-The watcher puts the skills after your own custom instructions in Slicey, and `stop` puts your instructions back. You choose the mode and the budget in the Slicey panel; both are remembered in Slicer's settings. The modes are explained under [Skills modes](../README.md#skills-modes); live mode adds `off` (no skills). The default is `full`.
+The watcher puts the skills after your own custom instructions in Slicey, and `stop` puts your instructions back. You choose the mode and the budget in the Slicey panel; both are remembered in Slicer's settings. The modes are explained under [Skills modes](../README.md#skills-modes); live mode adds `off` (no skills). The panel starts with `full`, so **choose `hybrid` the first time**.
 
 - **When:** at the first message of a chat. `bm25` and `hybrid` can also add skills at later messages.
-- **Default skills:** three general skills (`python_call_hygiene`, `act_in_slicer_not_in_text`, `discover_slicer_api`) that every task needs but word matching almost never picks. They come first in every mode except `off`.
-- **Budget:** 3,500 tokens to start with, for `bm25` and `hybrid` only. At the first message it includes the default skills (about 1,100 tokens). Tokens are estimated as characters / 3.5.
+- **Default skills:** general skills that every task needs but word matching almost never picks, marked with `always: true` in their header. In the current library that's `core_rules`. They come first in every mode except `off`.
+- **Budget:** 3,500 tokens to start with, for `bm25` and `hybrid` only. At the first message it includes the default skills (`core_rules`: about 1,800 tokens). Tokens are estimated as characters / 3.5.
 - **Later messages:** a skill is added mid-chat if the chat doesn't have it yet and it scores at least half as high as the message's best match (`ADD_MIN_SHARE`). Each message can add up to a full budget.
 - **Changing the mode or budget** reloads the skills at your **next new chat**, or at once if none is open. In an open chat, Slicey would paste the whole changed text into the next message. Only the mid-chat matching follows the new setting right away.
-- **The checks use your mode and budget**; with `off` they use `full`, because a check without skills can't show whether a skill helps.
+- **The checks use your mode and budget**; with `off` they use `hybrid` with 12,000 characters, because a check without skills can't show whether a skill helps.
 
 ### Limits
 
 - **Don't keep files in `checks/test_files/outputs`.** The background runs use the same folder as your own work and empty it before every run.
 - **The judge only sees files in that folder** (for Opus's redo: in Slicey's first writable shared folder). A request that saves elsewhere can't be judged well.
-- **The context is small: 32,768 tokens** with the recommended LM Studio setting. In `full` mode the library alone takes about half of it, and a long chat can exceed the rest. The panel warns from 50%, but counts only the skills, not the chat. Your custom instructions come on top, and are sent again each time skills are added mid-chat. **Start a new chat per topic and keep your custom instructions short.**
+- **The context is small: 32,768 tokens** with the recommended LM Studio setting. **Don't use `full` with the current library:** at about 105,000 tokens it doesn't fit. In the other modes a long chat can still fill the context. The panel warns from 50%, but counts only the skills, not the chat. Your custom instructions come on top, and are sent again each time skills are added mid-chat. **Start a new chat per topic and keep your custom instructions short.**
 - **One watcher at a time.** A second one, in another Slicer, would mistake the first one's backup of your instructions (`own_instructions.txt`) for a crash leftover.
 
 ## Running it
@@ -160,6 +160,7 @@ uv run python pipeline/step4-autoskill/run_tasks.py --model qwen3-5-4b --tasks 5
 ```
 
 - An escalation takes about 10–30 minutes. The last line sums up, e.g. `3 tasks: 1 ok, 0 skip, 2 escalated (frontier calls 2, accepted 1), 0 skipped as infra`.
+- The local model gets the skills in `hybrid` mode with a budget of 12,000 characters; `--skills_mode` and `--skills_budget` change that.
 - `--profiles` sets the runs the models' pass rates come from (default `results/part3/final_skills/test_runs`), and `--ledger` another ledger file, e.g. for a trial.
 - An accepted skill is already in `skills/library/`. Review it, then commit and tag the batch (`skills-s4-01`, `skills-s4-02`, …).
 
@@ -268,7 +269,7 @@ It's hidden rather than headless because without a main window Slicer has no sli
 - Benchmark mode (`escalate`) and live mode (`escalate_live`) share the skill writing and the after runs (`skill_loop`).
 - An attempt that didn't finish (timeout, Slicey error) fails without a judge call.
 - A missing verdict only ends the escalation as `infra` if it could change the result: with 2 passes, or with 2 clear fails, the third doesn't matter.
-- Lint blocks a new skill with an existing name. Overlap under another name is only avoided by the prompt, which shows Claude the whole library and tells it to update instead.
+- Lint blocks a new skill with an existing name. Overlap under another name is only avoided by the prompt, which shows Claude every skill's name and description and tells it to update instead.
 
 ### `ledger.py`
 

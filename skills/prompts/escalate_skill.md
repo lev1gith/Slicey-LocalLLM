@@ -3,13 +3,14 @@ You are extending a library of skills for small language models (3–4B paramete
 ## How the small models work
 
 - They get a request in plain language and solve it by calling tools. The main tool, `run_python_in_slicer`, runs Python inside Slicer's own Python environment, where `slicer`, `vtk`, `qt` and `ctk` are importable. They also have file tools that only work in a few shared folders, one of them writable.
-- They have no documentation. Everything they know about Slicer's API comes from their training and from the skills below, which are in their system prompt for every request.
+- Variables, imports and functions stay defined for the later scripts of the same chat. A script that fails is **not** undone: nodes made before the failing line are still in the scene.
+- They have no documentation. Everything they know about Slicer's API comes from their training and from the skills. The general skills, listed first below, are in their prompt for every request. Of the others they usually get only the few whose **name and description share the most words with the request**.
 - Each request has a time limit of about 150 seconds, so every wasted call matters.
-- Their context is small. The whole library has to fit next to the request and the chat, so **keep the library small**: every character you add is a character they can't use for the request.
+- Their context is small. The skills have to fit next to the request and the chat, so **keep each skill short**: every character you add is a character they can't use for the request.
 
 ## What happened
 
-A small model **had all the existing skills below** and failed this request:
+A small model **that gets its skills from the library below** failed this request:
 
 {REQUEST}
 
@@ -34,12 +35,14 @@ The stronger model's passing attempt:
    - an existing skill covers this kind of request but lacks the key call or step → **update** that skill;
    - no existing skill covers this kind of request → **add** one skill.
 
-   Prefer updating. Make **exactly one change**.
+   Prefer updating. Make **exactly one change**. Update a general skill only if the missing rule applies to every kind of request.
 3. **Make the skill usable by a small model:**
    - a few sentences and one short code example, at most about 2,000 characters for a new skill;
    - real Slicer API names, spelled exactly. Use the calls the stronger model used successfully;
    - say what *not* to do when the small model's attempt shows a wrong guess, e.g. "there is no `slicer.util.loadImage`";
-   - where it helps, show how to check the result (return value, node class, node count) before replying.
+   - where it helps, show how to check the result (return value, node class, node count) before replying;
+   - write the description with the words a user would use in such a request, or the skill won't be picked;
+   - follow the general skills and don't repeat or contradict them. Load the data in a first script of its own, and get the nodes by name in the next one. After an error, fix the failing line and go on from there with the nodes that exist: never tell the model to load or create them again.
 4. **Teach the mechanism, not this one request.** If the request uses one case of a general mechanism (one layout, one Segment Editor effect, one file format), write the skill for the mechanism: how to use any of them, with this case as the example and a way to find the others. The skill will be tested on similar requests that you can't see.
 
 ## Rules: skills must be general
@@ -62,7 +65,7 @@ In examples, use neutral placeholders such as `path`, `volumeNode`, `"MyVolume"`
 
 Reply with **only** a JSON list with one change, with no text before or after it and no code fences. The element has an `action`:
 
-- `"update"`: replaces an existing skill. `name` must be the existing skill's name, exactly as it appears under "Existing skills". Give the complete new `description` and `body`, not only the changed part.
+- `"update"`: replaces an existing skill. `name` must be the existing skill's name, exactly as it appears under "Existing skills", and not one that is only listed there. Give the complete new `description` and `body`, not only the changed part.
 - `"add"`: a new skill. `name` must not be the name of an existing skill.
 
 Fields:
