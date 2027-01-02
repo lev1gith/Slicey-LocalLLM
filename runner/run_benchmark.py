@@ -52,8 +52,8 @@ def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=N
     # task completion time
     send_warmup_prompt(model, skills, mode, budget, slicer_url, timeout)
 
-    # the model sometimes saves over an input file or writes new files next to them; keep a
-    # copy of the inputs and put them back after each task, so one task cannot spoil the next
+    # the model sometimes saves over an input file; keep a copy of the inputs and put them back
+    # after each task, so one task cannot spoil the next
     fixtures = {f: f.read_bytes() for f in TEST_FILES.iterdir() if f.is_file()}
 
     for repeat in range(1, repeats + 1):
@@ -119,15 +119,9 @@ def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=N
 
 
 def restore_fixtures(fixtures):
-    """Put back input files the task changed and delete files it added next to them."""
+    """Put back input files the task changed or deleted. New files next to them stay: they can be the
+    user's own, since live mode runs this in the background while the user works."""
     changed = []
-    for f in TEST_FILES.iterdir():
-        if f.is_file() and f not in fixtures:
-            try:
-                f.unlink()
-                changed.append(f"removed {f.name}")
-            except OSError:
-                pass
     for f, content in fixtures.items():
         try:
             if not f.exists() or f.read_bytes() != content:
