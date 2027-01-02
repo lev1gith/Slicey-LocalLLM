@@ -35,10 +35,12 @@ uv run python runner/run_benchmark.py --help
 | `--repeats` | `1` | run each task this many times |
 | `--skills_mode` | `full` | how the skills reach the model: `full`, `bm25`, `index` or `hybrid` (see [Skills modes](../pipeline/README.md#skills-modes)); needs `--skills` |
 | `--skills_budget` | none | max characters of whole skills in the prompt; needed for `bm25` and `hybrid`, e.g. `12000` |
-| `--slicer_url` | `http://localhost:2016` | address of Slicer's Web Server |
+| `--slicer_url` | `http://localhost:2016` | address of Slicer's Web Server; the environment variable `SLICER_URL` changes the default |
 | `--timeout` | `150` | seconds per attempt (see [Timeouts](#timeouts)) |
 
 All paths are worked out from the repo's own location, so you can run the runner from any folder. The run folder is printed at the start (`Run <model>_<timestamp> -> results/<model>_<timestamp>`). Each task is written to disk as soon as it finishes.
+
+**Restarting Slicer after a crash:** set the environment variable `SLICER_RESTART_CMD` to a shell command that restarts Slicer. The runner runs it when Slicer stops answering or a request to it fails, then goes on with the next task; the failed attempt stays a `request_error`. The runner waits for the command to end, so it should start Slicer in the background and return once the Web Server answers. Without the variable, the runner just goes on to the next task.
 
 **Stopping:** Ctrl+C ends the runner and keeps every finished attempt. It does not cancel the attempt already running inside Slicey: stop that one with Slicey's Stop button, or it runs until its turn ends.
 
@@ -114,6 +116,8 @@ Each line of `results.jsonl` is one task attempt:
 | `session_usage` | tokens the task used: `inputTokens`, `outputTokens`, `costUsd`, `costEstimateIncomplete` (see below) |
 | `scene_file`, `chat_log` | the task's saved `.mrb` and chat log, relative to the run folder; `null` if saving failed |
 | `scene_error`, `chat_log_error` | why saving the scene or copying the chat log failed (saving never changes the outcome) |
+| `fixtures_restored` | only if the attempt changed or deleted input files: which files were put back |
+| `slicer_restarted` | `true` if `SLICER_RESTART_CMD` was run after this attempt |
 | `scene_text`, `scene_text_error` | the scene as text for the Step 4 judge, relative to the run folder, or why writing it failed |
 | `skills_mode`, `skills_budget`, `skills_given`, `skills_opened` | how skills reached the model (see [Skills modes](../pipeline/README.md#skills-modes)): the mode and budget, the skills put in the prompt whole, and the skill files the model opened itself (found in its chat log) |
 
@@ -143,6 +147,7 @@ Slicey has a **Custom instructions** setting, which it appends to the system pro
 
 - Every result records the skills folder (`skills`), a hash of the library's content (`skills_hash`, the same wherever the folder is), the matching `skills/library_version/` name (`skills_version`, e.g. `skills-final`) and the computer it ran on (`machine`).
 - **Warm-up:** before the first task the runner sends one untimed request (`send_warmup_prompt`, "Reply with only OK"). The first request after a model loads has an empty prompt cache, so LM Studio processes the whole system prompt (about 40-90 s). Without the warm-up that time would land in the first task. The warm-up runs the whole worker, so it also clears the scene. If it fails, the run continues without it.
+- **Input files are protected:** the runner keeps a copy of the files directly in `checks/test_files` and puts back any that a task changed or deleted. New files there are left alone; subfolders such as `dicom_series/` aren't covered.
 - **Used by live mode:** live mode calls the runner with `--slicer_url` (a second, background Slicer) and a longer `--timeout` for its background runs.
 
 ### `slicer_worker.py`
