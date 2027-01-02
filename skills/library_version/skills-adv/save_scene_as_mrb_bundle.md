@@ -13,6 +13,7 @@ The bundle stores every node with its current name, so prepare the scene first:
 A `.mrb` bundle contains the data. A `.mrml` scene file only refers to data files, so when the user wants the data saved with it, first save every data node into the scene file's folder and then save the scene:
 
 ```python
+import os
 folder = os.path.dirname(outPath)   # outPath ends with .mrml
 os.makedirs(folder, exist_ok=True)
 print(slicer.util.saveNode(v, os.path.join(folder, v.GetName() + ".nrrd")), slicer.util.saveNode(seg, os.path.join(folder, seg.GetName() + ".seg.nrrd")))
