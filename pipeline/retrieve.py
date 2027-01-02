@@ -15,6 +15,8 @@ K1 = 1.5  # repeats of a word add less and less
 # for a library where no file has that line
 DEFAULT_SKILLS = ["python_call_hygiene", "act_in_slicer_not_in_text", "discover_slicer_api"]
 B = 0.75  # long skills are scaled down
+MAX_RANK = 3  # bm25/hybrid: only the best matches up to this rank are put in whole
+HYBRID_INDEX_SIZE = 12  # hybrid: how many of the skills that were not put in whole are listed in the index
 
 # turn text into a list of search words
 def tokenize(text):
@@ -74,7 +76,13 @@ def skills_prompt(skills, mode, task_prompt, budget, folder):
 
     parts = [render(given)]
     if mode in ("index", "hybrid"):
-        parts.append(render_index({name: s for name, s in skills.items() if name not in given}, folder))
+        rest = {name: s for name, s in skills.items() if name not in given}
+        if mode == "hybrid" and len(rest) > HYBRID_INDEX_SIZE:
+            # a small model loses the thread in an index of a hundred skills: list only the next best matches
+            scores = bm25_scores(skills, task_prompt)
+            best = sorted(rest, key=lambda name: scores[name], reverse=True)[:HYBRID_INDEX_SIZE]
+            rest = {name: rest[name] for name in best}
+        parts.append(render_index(rest, folder, fallback=(mode == "hybrid" and len(given) > len(default_names(skills)))))
     return "\n\n".join(p for p in parts if p), list(given)
 
 
@@ -100,14 +108,16 @@ def select_skills(skills, prompt, budget_chars):
     chosen_skills = default_names(skills)
     used = sum(skill_chars(skills[name]) for name in chosen_skills)
     scores = bm25_scores(skills, prompt)
-    for name in sorted(scores, key=scores.get, reverse=True):
-        if name in chosen_skills:
-            continue                          # already in as a default skill
+    # only the few best matches are candidates: filling what is left of the budget with small skills
+    # from far down the ranking gave the model recipes for other tasks, which it mixed into its script
+    ranked = [name for name in sorted(scores, key=scores.get, reverse=True) if name not in chosen_skills][:MAX_RANK]
+    for name in ranked:
         size = skill_chars(skills[name])
         if used + size <= budget_chars:       # fits: take it; too big: skip, a smaller one may still fit
             chosen_skills.append(name)
             used += size
-    return defaults_first(skills, chosen_skills)
+    # default skills first, then the matches with the best one first
+    return {name: skills[name] for name in chosen_skills}
 
 
 # characters a skill adds to the rendered prompt (render joins skills with a blank line);

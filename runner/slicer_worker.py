@@ -31,6 +31,10 @@ def main():
     # reset view state
     lm = slicer.app.layoutManager()
     lm.setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutConventionalView)
+    slicer.app.processEvents()
+    for extra in slicer.util.getNodesByClass("vtkMRMLViewNode"):  # 3D views left by another layout:
+        if not extra.IsMappedInLayout():                          # with them threeDWidget(0) is not the visible view
+            slicer.mrmlScene.RemoveNode(extra)
     for name, orientation in (("Red", "Axial"), ("Yellow", "Sagittal"), ("Green", "Coronal")):
         slicer.mrmlScene.GetNodeByID(f"vtkMRMLSliceNode{name}").SetOrientation(orientation)
         lm.sliceWidget(name).sliceLogic().SetSliceOffset(0)
@@ -94,6 +98,18 @@ def main():
             finished["value"] = True
             loop.quit()
 
+    # a script of the model can make Slicer show a modal error box (Segment Editor effects do); nobody
+    # is there to click it, and it would block this task and every later one, so close such boxes
+    dialogs = []
+    def close_dialogs():
+        for w in qt.QApplication.topLevelWidgets():
+            if w.visible and w.className() in ("ctkMessageBox", "QMessageBox"):
+                dialogs.append(str(w.text)[:300])
+                w.close()
+    dialog_timer = qt.QTimer()
+    dialog_timer.timeout.connect(close_dialogs)
+    dialog_timer.start(1000)
+
     start = time.perf_counter()
     timer.start(timeout * 1000)
     try:
@@ -107,6 +123,8 @@ def main():
     finally:
         logic.onEvent = prev_handler  # restore slicey's original event handler
         timer.stop()
+        dialog_timer.stop()
+        close_dialogs()
     llm_s = time.perf_counter() - start  # time from sending prompt until loop ends
     restore_os_path()  # the check and the saving below need a working os
 
@@ -138,6 +156,8 @@ def main():
         }
     if finished["errors"]:
         result["errors"] = finished["errors"]
+    if dialogs:
+        result["dialogs_closed"] = dialogs
 
     # call save_scene, and save_chat log to save them along results
     scene_file = os.environ.get("SLICER_BENCH_SCENE_FILE")
