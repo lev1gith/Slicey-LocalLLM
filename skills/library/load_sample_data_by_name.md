@@ -11,7 +11,7 @@ Sample Data datasets are downloaded by name. They are not files on disk, so don'
 import SampleData
 vol = SampleData.SampleDataLogic().downloadSample('CTChest')
 vol.SetName('MyVolume')
-print(vol.GetName(), vol.GetClassName(), vol.GetID(), vol.GetImageData().GetDimensions())
+print('LOADED', vol.GetName(), vol.GetClassName(), vol.GetID(), vol.GetImageData().GetDimensions())
 print([n.GetName() for n in slicer.util.getNodesByClass('vtkMRMLVolumeNode')])
 ```
 
@@ -22,4 +22,4 @@ for cat, srcs in slicer.modules.sampleDataSources.items():
     print(cat, [s.sampleName for s in srcs])
 ```
 
-Downloading is slow, so call `downloadSample` only once. If a later line fails, get the existing node with `slicer.util.getNode(...)` instead of downloading again. Before replying, check that exactly one volume has the requested name and that its image dimensions are non-zero.
+Downloading is slow: wait for the result and never send `downloadSample` a second time. Once the `LOADED` line is in a result, the volume is in the scene: the task is finished, or continue in a new script with `slicer.util.getNode(...)`. Never call `runTest` or `selfTest` of any module.

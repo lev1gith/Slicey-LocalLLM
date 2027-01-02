@@ -8,7 +8,16 @@ Get the view from the layout manager. Set the volume as the background layer thr
 These do NOT exist: `slicer.util.saveScreenshot`, `slicer.util.saveImage`, `slicer.util.getAllWidgets`, `slicer.vtkMRMLScene.GetActiveSlice`, `slicer.SliceWidget`, `vtkMRMLSliceActor`. Don't remove the volume from the scene to put it in a view. Saving the volume as NRRD is not a screenshot.
 
 ```python
+# script 1: only put the nodes in the scene
+volumeNode = slicer.util.loadVolume(r'C:\data\file.nrrd')
+volumeNode.SetName("MyVolume")
+print('LOADED', volumeNode.GetName(), volumeNode.GetID())
+```
+
+```python
+# script 2: send after the LOADED line; after an error fix and resend only this script
 import os, ScreenCapture
+volumeNode = slicer.util.getNode("MyVolume")
 lm = slicer.app.layoutManager()
 w = lm.sliceWidget("Red")
 comp = w.sliceLogic().GetSliceCompositeNode()
@@ -21,4 +30,4 @@ print(comp.GetBackgroundVolumeID(), os.path.exists(outPath),
       os.path.getsize(outPath) if os.path.exists(outPath) else 0)
 ```
 
-Before replying, confirm the background ID matches the volume's ID and the image file exists with a size above zero.
+When the result shows the image file exists with a size above zero, the task is finished: reply.

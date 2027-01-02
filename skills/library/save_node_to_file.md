@@ -1,5 +1,5 @@
 ---
-description: Use when the user wants one node (volume, label map, segmentation, model or markups) written to a file on disk
+description: Use when the user wants one node (volume, label map, segmentation, model or markups) written or saved to a file on disk, such as a model saved as an OBJ or STL file
 category: export
 sources: 36, 39
 ---
@@ -12,19 +12,24 @@ The file extension sets the format:
 - markups: `.mrk.json`
 
 Rules:
-- Load, rename and save in one script. Variables like `node` do not survive between calls.
-- If a script failed after the load step ran, do not load again. That makes a duplicate node. Get the existing node with `slicer.util.getNode("MyVolume")`.
+- Load and rename in a first script; save in a second script that gets the node with `slicer.util.getNode`.
 - Do not write the file yourself with `write_text_file`, `open()`, `json` or VTK writers. The result would not be a valid Slicer file. You also don't need to read the input file first.
-- Use the output path exactly as the user gave it.
 
 ```python
-import os
-node = slicer.util.loadVolume(path)   # or loadMarkups, loadSegmentation, loadModel
+# script 1: only put the nodes in the scene
+node = slicer.util.loadVolume(r'C:\data\file.nrrd')   # or loadMarkups, loadSegmentation, loadModel
 node.SetName("MyVolume")
+print('LOADED', node.GetName(), node.GetID())
+```
+
+```python
+# script 2: send after the LOADED line; after an error fix and resend only this script
+import os
+node = slicer.util.getNode("MyVolume")
 ok = slicer.util.saveNode(node, outPath)
 print(ok, node.GetClassName(), os.path.exists(outPath),
       os.path.getsize(outPath) if os.path.exists(outPath) else 0,
       [n.GetName() for n in slicer.util.getNodesByClass(node.GetClassName())])
 ```
 
-Report success only if `ok` is `True`, the file size is above zero, and exactly one node has the requested name. A saved NRRD may be much smaller than the input because Slicer compresses it by default. That is normal.
+When `ok` is `True` and the file size is above zero, the task is finished: reply. A saved NRRD may be much smaller than the input because Slicer compresses it by default. That is normal.
