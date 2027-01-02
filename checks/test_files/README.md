@@ -8,4 +8,5 @@ Synthetic benchmark fixtures
 - labelmap.nrrd: unsigned-char labelmap with labels 1 and 2.
 - sphere_model.stl: small closed triangulated sphere surface.
 - fiducials.mrk.json: three RAS fiducials.
+- Inputs of tasks 67-396 (small synthetic volumes, segmentations, landmark lists, transforms, models and a table): the other `.seg.nrrd`, `.mrk.json`, `.h5`, `.tfm`, `.stl`, `.vtp` and `.csv` files and the `reg_`, `mreg_`, `mseg_`, `mquant_` and `mviz_` files. The numbers they were generated with are the constants at the top of the check file that uses them (`checks/checkExtended.py`, `checkAdvanced*.py`, `checkMore*.py`).
 - outputs/: destination for generated benchmark results.

@@ -31,6 +31,10 @@ def main():
     # reset view state
     lm = slicer.app.layoutManager()
     lm.setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutConventionalView)
+    slicer.app.processEvents()
+    for extra in slicer.util.getNodesByClass("vtkMRMLViewNode"):  # 3D views left by another layout:
+        if not extra.IsMappedInLayout():                          # with them threeDWidget(0) is not the visible view
+            slicer.mrmlScene.RemoveNode(extra)
     for name, orientation in (("Red", "Axial"), ("Yellow", "Sagittal"), ("Green", "Coronal")):
         slicer.mrmlScene.GetNodeByID(f"vtkMRMLSliceNode{name}").SetOrientation(orientation)
         lm.sliceWidget(name).sliceLogic().SetSliceOffset(0)
@@ -94,6 +98,18 @@ def main():
             finished["value"] = True
             loop.quit()
 
+    # a script of the model can make Slicer show a modal error box (Segment Editor effects do); nobody
+    # is there to click it, and it would block this task and every later one, so close such boxes
+    dialogs = []
+    def close_dialogs():
+        for w in qt.QApplication.topLevelWidgets():
+            if w.visible and w.className() in ("ctkMessageBox", "QMessageBox"):
+                dialogs.append(str(w.text)[:300])
+                w.close()
+    dialog_timer = qt.QTimer()
+    dialog_timer.timeout.connect(close_dialogs)
+    dialog_timer.start(1000)
+
     start = time.perf_counter()
     timer.start(timeout * 1000)
     try:
@@ -107,6 +123,8 @@ def main():
     finally:
         logic.onEvent = prev_handler  # restore slicey's original event handler
         timer.stop()
+        dialog_timer.stop()
+        close_dialogs()
     llm_s = time.perf_counter() - start  # time from sending prompt until loop ends
     restore_os_path()  # the check and the saving below need a working os
 
@@ -138,6 +156,8 @@ def main():
         }
     if finished["errors"]:
         result["errors"] = finished["errors"]
+    if dialogs:
+        result["dialogs_closed"] = dialogs
 
     # call save_scene, and save_chat log to save them along results
     scene_file = os.environ.get("SLICER_BENCH_SCENE_FILE")
@@ -150,9 +170,13 @@ def main():
 # a model can overwrite os.path (e.g. os.path = "/some/folder"), which breaks os
 # for all of Slicer and hangs every later task, so put the real module back
 def restore_os_path():
-    import posixpath
-    if os.path is not posixpath:
-        os.path = posixpath
+    # os.path is ntpath on Windows and posixpath elsewhere
+    if os.name == "nt":
+        import ntpath as real_path
+    else:
+        import posixpath as real_path
+    if os.path is not real_path:
+        os.path = real_path
 
 # copies Slicey's chat log next to the saved scene; a failure goes into the record, not up
 def save_chat_log(logic, scene_file):
@@ -189,6 +213,18 @@ def save_scene(path):
         return {"scene_file": None, "scene_error": "saveScene returned false"}
     except Exception as e:
         return {"scene_file": None, "scene_error": repr(e)}
+
+# names of the skill files of skills_folder whose path appears in the chat log, i.e. that the model
+# opened or tried to open with a file tool. The log has paths as JSON strings, so on Windows a path
+# separator is "\\" there (or "/", if the model wrote the path as the index gives it): compare with
+# all separators as "/". Only files that exist count, not a name the model made up
+def opened_skills(skills_folder, chat_text):
+    def slashes(text):
+        return re.sub(r"[\\/]+", "/", text)
+    folder = slashes(str(skills_folder)).rstrip("/")
+    names = re.findall(re.escape(folder) + r"/(\w+)\.md", slashes(chat_text), flags=re.IGNORECASE)
+    existing = {p.stem.lower(): p.stem for p in Path(skills_folder).glob("*.md")}
+    return sorted({existing[n.lower()] for n in names if n.lower() in existing})
 
 # runs the task's check on the current scene; a crashing check gives passed None, not a failed task
 def check_task(check_manager, task_id):
@@ -273,7 +309,7 @@ def run():
                 if skills_folder and result.get("chat_log"):
                     chat_file = Path(os.environ["SLICER_BENCH_SCENE_FILE"]).parent / Path(result["chat_log"]).name
                     chat_text = chat_file.read_text(encoding="utf-8")
-                    result["skills_opened"] = sorted(set(re.findall(re.escape(skills_folder) + r"/(\w+)\.md", chat_text)))
+                    result["skills_opened"] = opened_skills(skills_folder, chat_text)
                 return result
         finally:
             SliceySettings.setCustomSystemPromptText(own_text)

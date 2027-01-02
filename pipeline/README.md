@@ -149,23 +149,35 @@ The results of each round are in [`results/part2/refinement_summary.md`](../resu
 
 ## Skills modes
 
-The whole library is long for small models: about 39,000 characters in `skills-final` and 57,500 in `skills-s4-01`, which includes Step 4's skills. `--skills_mode` chooses how the skills reach the model (`pipeline/retrieve.py`, called by the worker):
+The whole library is long for small models: about 39,000 characters in `skills-final`, 57,500 in `skills-s4-01`, which includes Step 4's skills, and about 372,000 in `skills-adv` with its 129 skills. `--skills_mode` chooses how the skills reach the model (`pipeline/retrieve.py`, called by the worker):
 
 | Mode | What goes into the prompt |
 |---|---|
 | `full` (default) | the whole library; Steps 1–3 and Step 4's escalations use this |
 | `bm25` | the skills that best match the task prompt, whole. BM25 is a ranking by shared words. Limited to `--skills_budget` characters. The test-file path is replaced by `{TEST_FILES}` before matching, so the path's words don't count |
 | `index` | only an index: each skill's name and description. The skills folder is shared read-only, and the model opens the skills it needs with `read_text_file` |
-| `hybrid` | `bm25`'s skills whole, plus the index of the rest. A skill that's already in the prompt isn't listed again in the index |
+| `hybrid` | `bm25`'s skills whole, plus an index of the 12 next best matches (the whole rest, if the library has no more than that). A skill that's already in the prompt isn't listed again in the index. The index tells the model to follow the skills it was given first and to open another one only for a step they don't cover |
 
 The modes are still being compared on the validation tasks. Live mode has its own mode and budget settings, see [Step 4](step4-autoskill/README.md#how-skills-reach-the-model).
 
 **How a skill gets picked** (`bm25`, and the whole-skill part of `hybrid`):
-- Three **default skills** (`python_call_hygiene`, `act_in_slicer_not_in_text`, `discover_slicer_api`) always go in first, in every mode. Their words rarely match a request, so BM25 would almost never pick them, yet most tasks need them. They count against the budget.
+- The **default skills** always go in first, in every mode: the skills with `always: true` in their header, or in a library where no skill has that line, `python_call_hygiene`, `act_in_slicer_not_in_text` and `discover_slicer_api`. Their words rarely match a request, so BM25 would almost never pick them, yet most tasks need them. They count against the budget.
 - The other skills are scored with BM25 against the task prompt. Each skill is matched on its name, its description (counted three times, so the description weighs more than the body) and its body.
-- They are taken best first while they fit in the budget. A skill that's too big is skipped, and a smaller one further down can still fit.
+- Only the 3 best matches are candidates. They are taken best first while they fit in the budget; one that's too big is skipped. Filling the rest of the budget with small skills from further down gave the model recipes for other tasks, which it mixed into its script.
 
 To see which skills each task would get, without Slicer or a model: `uv run python pipeline/retrieve.py --split val --budgets 12000`.
+
+`skills-adv` was used in `hybrid` mode with a budget of 12,000 characters; the results are in [`results/local_models_summary.md`](../results/local_models_summary.md).
+
+## Exporting a library for Slicey
+
+Slicey can install skills itself from a URL or a folder (Settings, Skills). It expects the Agent Skills layout, one folder per skill with a `SKILL.md` file, and picks the skills for each message the way `hybrid` mode does. `export_skills.py` converts a library to that layout and zips it:
+
+```
+uv run python pipeline/export_skills.py skills/library_version/skills-adv build/slicey-skills
+```
+
+This writes `build/slicey-skills/<skill-name>/SKILL.md` and `build/slicey-skills.zip`. Skill names get hyphens instead of underscores (also where one skill names another), `always: true` is kept, and `sources` is left out. The zip can be put anywhere Slicey can download it from, e.g. as a release asset.
 
 ## File details
 

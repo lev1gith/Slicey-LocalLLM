@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import requests
 import time
@@ -15,7 +16,7 @@ TEST_FILES = RUNNER_DIR.parent / "checks" / "test_files"
 SPLITS_FILE = RUNNER_DIR.parent / "skills" / "splits.json"
 LIBRARY_VERSIONS = RUNNER_DIR.parent / "skills" / "library_version"
 # Slicer's WebServer; live mode runs a second Slicer on another port
-SLICER_URL = "http://localhost:2016"
+SLICER_URL = os.environ.get("SLICER_URL", "http://localhost:2016")
 TIMEOUT_S = 150   # per attempt; live mode passes a longer one for long requests
 # the HTTP wait goes past the worker's own time limit by this much, for saving the scene and chat after it
 SAVE_MARGIN_S = 150
@@ -51,6 +52,10 @@ def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=N
     # task completion time
     send_warmup_prompt(model, skills, mode, budget, slicer_url, timeout)
 
+    # the model sometimes saves over an input file or writes new files next to them; keep a
+    # copy of the inputs and put them back after each task, so one task cannot spoil the next
+    fixtures = {f: f.read_bytes() for f in TEST_FILES.iterdir() if f.is_file()}
+
     for repeat in range(1, repeats + 1):
         for task in tasks:
             print(f"{task['id']}: {task['prompt']}")
@@ -70,6 +75,12 @@ def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=N
                 response.raise_for_status()
             except requests.exceptions.RequestException as e:
                 record = {"outcome": "request_error", "reason": str(e)}
+                # Slicer crashed or hangs: without a restart every later task would fail the same way
+                restart = os.environ.get("SLICER_RESTART_CMD")
+                if restart:
+                    print(f"Slicer does not answer at task {task['id']}: restarting it", flush=True)
+                    subprocess.run(restart, shell=True)
+                    record["slicer_restarted"] = True
             else:
                 try:
                     record = response.json()
@@ -87,6 +98,9 @@ def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=N
                         "raw": response.text[-500:],
                     }
             wall_s = round(time.perf_counter() - start, 2)
+            changed = restore_fixtures(fixtures)
+            if changed:
+                record["fixtures_restored"] = changed
             record["task_id"] = task["id"]
             record["wall_s"] = wall_s
             record["repeat"] = repeat
@@ -102,6 +116,26 @@ def main(model, path, task_ids=None, repeats=1, skills="", mode="full", budget=N
 
             print(f"  -> {record['outcome']}: {record.get('reason', '')} ({wall_s}s)", flush=True)
             append_record(run_dir, record)
+
+
+def restore_fixtures(fixtures):
+    """Put back input files the task changed and delete files it added next to them."""
+    changed = []
+    for f in TEST_FILES.iterdir():
+        if f.is_file() and f not in fixtures:
+            try:
+                f.unlink()
+                changed.append(f"removed {f.name}")
+            except OSError:
+                pass
+    for f, content in fixtures.items():
+        try:
+            if not f.exists() or f.read_bytes() != content:
+                f.write_bytes(content)
+                changed.append(f"restored {f.name}")
+        except OSError:
+            pass
+    return changed
 
 
 # code that Slicer runs for one task: the worker reads the task from env variables

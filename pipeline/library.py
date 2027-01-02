@@ -50,7 +50,7 @@ def parse_skill(path, text):
 
 # index for the model to open skills itself: an intro saying where the files are, then one line
 # per skill (name: description) under a heading per category. Sorted, so the text is the same every task
-def render_index(skills, folder):
+def render_index(skills, folder, fallback=False):
     if not skills:
         return ""
     category_groups = {}
@@ -62,6 +62,12 @@ def render_index(skills, folder):
              f"call, use read_text_file to open each skill below that matches a step of the task "
              f"({folder}/<name>.md). They are text files to read, not Python modules to import. "
              f"They contain tested code; Slicer function names written from memory are often wrong."]
+    if fallback:
+        # hybrid: the best matches are already in the prompt in whole; qwen otherwise opens a listed
+        # skill and follows it instead of the better one it was given
+        lines = [f"The skills above were chosen for this task: follow them first. Only if a step of the task is "
+                 f"not covered by them, use read_text_file to open one of these other skills ({folder}/<name>.md) "
+                 f"before writing code for that step. They are text files to read, not Python modules to import."]
     for category in sorted(category_groups):
         lines.append(f"\n## {category}")
         for skill in sorted(category_groups[category], key=lambda s: s["name"]):
@@ -84,14 +90,16 @@ def render(skills):
     return instruction
 
 
-# writes one skill as <folder>/<name>.md (header: description, category, sources; then the body) and
+# writes one skill as <folder>/<name>.md (header: description, category, sources, and "always: true"
+# for a skill that goes into every prompt; then the body) and
 # returns the path. folder: skills/library by default, or e.g. a candidate library in Step 4
 def save_skill(skill, folder=SKILLS_PATH):
     folder = Path(folder)
     path = folder / f"{skill['name']}.md"
     folder.mkdir(parents=True, exist_ok=True)
     sources = ", ".join(skill['sources'])
-    skill_text = f"---\ndescription: {skill['description']}\ncategory: {skill['category']}\nsources: {sources}\n---\n{skill['body']}\n"
+    always = "always: true\n" if str(skill.get("always", "")).lower() == "true" else ""
+    skill_text = f"---\ndescription: {skill['description']}\ncategory: {skill['category']}\n{always}sources: {sources}\n---\n{skill['body']}\n"
     path.write_text(skill_text, encoding="utf-8")
     return path
 
