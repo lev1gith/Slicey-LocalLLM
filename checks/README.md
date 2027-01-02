@@ -12,6 +12,13 @@ A check decides whether a task passed by looking at the Slicer scene the model l
 | `checkMeasure.py` | Markups and measurements: tasks 19-25, 44, 45 |
 | `checkView.py` | Views and display: tasks 26-33, 46 |
 | `checkExport.py` | Saving and exporting files: tasks 34-40, 47, 48 |
+| `checkExtended.py` | Extended set, mixed categories: tasks 67-96 |
+| `checkAdvancedA.py` | Visualization (tasks 97-121) and registration (122-146) |
+| `checkAdvancedB.py` | Segmentation and quantification: tasks 147-196 |
+| `checkMoreViz.py` | Display, views, models, plots: tasks 197-246 |
+| `checkMoreReg.py` | Transforms and registration: tasks 247-296 |
+| `checkMoreSeg.py` | Segmentation: tasks 297-346 |
+| `checkMoreQuant.py` | Measurements and statistics, with results written to files: tasks 347-396 |
 | `test_files/` | Input data the tasks use; see [test_files/README.md](test_files/README.md) |
 
 ## How a check runs

@@ -26,6 +26,8 @@ Passed attempts on the test tasks (16 tasks, 3 attempts each), from Step 3's [re
 | `mistralai/ministral-3-3b` | 0/48 | 10/48 |
 | Opus 5.5 | 48/48 | not run |
 
+With a larger, hand-restructured library (`skills-adv`) and 378 tasks (01–48 and 67–396, one attempt each), local models that fit in 16 GB pass most tasks: Gemma 4 12B 372, Ministral 3 8B 356. These tasks were used to develop the library, so this is not a held-out result. Details: [`results/local_models_summary.md`](results/local_models_summary.md).
+
 ## Repository structure
 
 | Folder | Contents |
@@ -120,7 +122,7 @@ Start a new chat after `start`. **Don't keep your own files in `checks/test_file
 Add the task to the end of `tasks/task_prompts.md` with the next free number, then run it with `--tasks <number>`:
 
 ```markdown
-### 67 — Short title
+### 397 — Short title
 Load `{TEST_FILES}/MRHead.nrrd` as `MRHead` and ...
 ```
 
